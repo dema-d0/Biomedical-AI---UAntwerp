@@ -32,8 +32,10 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 ## 3. Data
 - **Norman et al., Science 2019** (GEO GSE133344), in the version provided by GEARS (`PertData.load('norman')`).
 - Perturb-seq with **CRISPRa**: the target genes are *activated*, not knocked out. One cell line (K562). Single and double perturbations.
-- Size reported in the GEARS paper: 131 two-gene perturbations and 102 single genes. ❓ exact numbers and matrix size to be confirmed in the EDA.
-- The GEARS version is already filtered, log-normalised and reduced to about 5k genes. ❓ How these genes were selected is not documented in the main paper (see §9).
+- **Size (EDA, 2026-11-27):** 91,205 cells × 5,045 genes; 7,353 control cells, 105 single genes (152 single labels, because 47 genes appear as both `A+ctrl` and `ctrl+A`) and 131 pairs. After GEARS's GO filter: 102 singles and 128 pairs, as in the paper.
+- The GEARS version is already filtered and per-cell log-normalised. Its 5,045 genes = 5,000 HVGs selected on **all** cells + the perturbed genes (authors' preprocessing notebook; see §9).
+- **Cell line:** the file labels the cells `A549`, but they are **K562**. Evidence: the authors hard-coded the label (copied from a CPA template); the perturbations and guides are those of Norman 2019; control cells express embryonic/fetal haemoglobins and red-cell markers (HBZ, HBG2, GYPA, GYPB in > 93 % of cells), which K562 does and A549 (lung epithelium) does not. Check in `notebooks/01_eda.ipynb` §1.
+- **Loading:** the EDA reads the `.h5ad` file directly instead of `PertData.load`, because `PertData.load` peaked at ~10.5 GB RAM and writes a 3.6 GB graph cache (free Colab has ~12.7 GB). The only filter `PertData.load` applies (7 conditions whose genes are not in the GO graph) is reproduced explicitly. GEARS training needs `PertData.load`, so its RAM use on Colab must be checked in the GEARS session.
 
 ## 4. Split and leakage control
 - **Split by perturbation, never by cell:** all cells of a test perturbation are in test. GEARS `prepare_split(split='simulation', seed=…)` assigns perturbations to train, validation and test.
@@ -67,7 +69,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Hyperparameters:** the defaults of `cell-gears` 0.1.2, read from the code: hidden_size 64, 1 GO-GNN layer, decoder_hidden_size 16, 20 neighbours per graph, co-expression threshold 0.4, direction_lambda 0.1, uncertainty off; 20 epochs, lr 1e-3, weight_decay 5e-4. GEARS selects the epoch with the lowest validation MSE on the top-20 DE genes (its t-test lists).
 - **Model selection** on validation. **3 seeds**, or 5 if training is fast (5 matches the 5 splits of the paper).
   - *Why 3:* the minimum for reporting mean ± standard deviation within the budget of a free Colab GPU.
-- **Compute:** one GPU (Google Colab T4). We expect ≤ ~1 h per run; to be measured and reported.
+- **Compute:** one GPU (Google Colab T4). We expect ≤ ~1 h per run; to be measured and reported. ⚠️ RAM: `PertData.load` needs ~10.5 GB (measured locally); Colab free has ~12.7 GB.
 
 ## 6. Baselines
 Δ = mean log-expression (perturbed) − mean log-expression (control), per gene.
@@ -113,7 +115,7 @@ All metrics are computed on **Δ, never on raw expression**.
    - This does not change the comparison between methods: all methods are scored on the same genes.
    - It may inflate absolute scores.
    - To confirm, then report and tell the supervisor. Details in [eda_plan.md](eda_plan.md), assumption 8.
-3. **Wrong cell-type label in the data file:** `cell_type` = `A549`, but the cells are K562 (the label was hard-coded by the GEARS authors). It does not affect any computation.
+3. **Wrong cell-type label in the data file (team decision 2026-11-27: mention in the report):** `cell_type` = `A549`, but the cells are K562. The label was hard-coded by the GEARS authors; marker genes confirm K562 (notebook §1). It does not affect any computation, but it is a data-quality issue in a widely used benchmark file.
 4. **Same single perturbation under two labels:** 47 genes appear as both `A+ctrl` and `ctrl+A` (Δ correlation 0.93). The split and the leakage checks must work on gene sets.
 5. **EDA on the full dataset:** descriptive only, and no decision is based on it (scope rule in [eda_plan.md](eda_plan.md)).
 6. **Compute budget:** 3 seeds instead of the paper's 5 splits means wider confidence intervals.

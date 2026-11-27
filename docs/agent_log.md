@@ -73,4 +73,7 @@ We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE
   - `PertData.load` RAM use on Colab (GEARS session).
   - How GEARS's `simulation` split handles `A+ctrl` vs `ctrl+A` (split session).
   - Whether the 12 low-DE perturbations need special treatment in the metrics.
+- **Update (same day), on the team's questions:**
+  - The team asked whether the dataset is right, given the `A549` label. The agent added a marker check to the notebook (§1): erythroid genes HBZ, HBG2, GYPA and GYPB are expressed in > 93 % of control cells, and lung markers are absent. With the provenance (label hard-coded in the authors' preprocessing) and the matching perturbation counts, this confirms the data is the Norman K562 screen.
+  - On the team's request, the deviation "EDA reads the `.h5ad` directly, not `PertData.load` (10.5 GB RAM)" is now noted in `docs/methods_and_workflow.md` §3 and §5, and flagged in the notebook.
 - **Human validation:** _TO BE FILLED BY THE TEAM_ (what we checked, what was wrong, what we corrected)
