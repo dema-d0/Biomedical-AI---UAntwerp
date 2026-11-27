@@ -1,6 +1,6 @@
 # EDA plan – Norman et al. 2019 (GEARS version) on Google Colab T4
 
-Status: plan approved by the team on 2026-11-23. The notebook is not written yet.
+Status: plan approved by the team on 2026-11-23. Notebook written and run on 2026-11-27: `notebooks/01_eda.ipynb`, results in `results/eda/`. The outcome of each assumption is in the section "Assumption check after the first run" at the end of this file.
 Workflow steps 1–2 of the project (environment + data loading, then EDA). These come before the split, the baselines and GEARS.
 
 ## Why the EDA comes first
@@ -83,7 +83,7 @@ This rule must be stated in the Methods section of the report.
 ### 4. Verification
 - The notebook runs top to bottom on a fresh Colab T4 runtime ("Restart and run all").
 - These `assert`s pass: condition parsing is complete; there is at least one control cell; `cell_type` has a single value; Δ of ctrl vs ctrl is 0.
-- The numbers match the papers (Norman 2019, GEARS): the number of perturbations, the number of pairs and the number of cells.
+- The numbers match the papers (Norman 2019, GEARS): the number of perturbations, the number of pairs and the number of cells. The GEARS paper (Roohani et al., Nat. Biotechnol. 2024) reports 131 two-gene perturbations, and 102 single genes in its Fig. 4. If our counts differ, the difference must be explained (e.g. a different dataset version).
 
 ---
 
@@ -117,11 +117,15 @@ The two tests usually agree on very strong genes, but they can rank borderline g
 **If assumption 7 is true,** the GEARS top-20 lists are not the "Wilcoxon top-20" we committed to with the supervisor. The DE lists define the strong / weak / non-responsive gene groups, the % correct sign, and the Jaccard. Plan:
 - use **our own Wilcoxon DE lists** for all of our metrics, for all models and baselines in the same way;
 - report the overlap between the two lists in the EDA;
-- if the GEARS code uses its DE lists during training (e.g. for a loss term or for model selection), state this. We check this in the GEARS session.
+- if the GEARS code uses its DE lists during training (e.g. for a loss term or for model selection), state this. We check this in the GEARS session. According to the paper's Methods, the training loss (autofocus + direction-aware) is computed over **all K genes** and does not use the DE lists. The DE lists appear only in the evaluation (top-20 MSE, Supplementary Note 8). The code may still use them for model selection on validation, so this still has to be checked in the code.
+
+The main text of the GEARS paper does not name the DE test. It only says "top 20 most differentially expressed genes" (Supplementary Note 8). The answer is therefore in the Supplementary Information or the code.
 
 The DE lists of test perturbations are computed from test cells. This is not leakage: they are evaluation labels, like the true Δ.
 
 ### Assumption 8 in more detail: a critical limitation for the report
+**Bottom line:** it must go in the report, but it does not invalidate the work, because it does not affect the comparison between GEARS and the baselines, which is our research question.
+
 If the GEARS version selected its ~5,000 highly variable genes using all cells, then the cells of future test perturbations helped decide **which genes we measure**. A gene that varies mainly because of a test perturbation is more likely to be in the gene set, and this violates our rule "never use test perturbations for gene selection".
 
 How serious it is:
@@ -129,11 +133,44 @@ How serious it is:
 - It **may inflate absolute performance** (e.g. Pearson on Δ) for all methods, because the gene set is enriched in genes that respond to test perturbations.
 - It is shared by most published work that uses this GEARS version of Norman, but that does not remove it.
 
+What the GEARS paper says (checked 2026-11-23):
+- The main text and Methods do **not** describe how the genes were selected. It is not confirmed and not ruled out; the answer is in the Supplementary Information (Notes 3–4 on the datasets) or the preprocessing code (`GEARS_misc`).
+- The Methods say explicitly that the **co-expression graph is computed "in the training dataset"**. This supports our fixed decision, and it shows that the authors cared about leakage for the graph. Whether the same was done for gene selection is a separate question.
+
 Actions:
-1. Confirm it (paper Methods + preprocessing code) before writing about it.
+1. Confirm it (Supplementary Information + preprocessing code) before writing about it.
 2. State it in the **Limitations** section of the report and inform the supervisor.
 3. Optional sensitivity check, if time allows: start from the scPerturb raw counts, select highly variable genes on **training cells only**, and see whether the conclusions change. This is a larger change, so it needs a team decision.
 
 ## Decisions for the team (from this plan)
 - Approve the scope rule above (done, 2026-11-23).
 - After the EDA: decide on any split-agnostic filter (e.g. a minimum number of cells), the DE source (expected: our Wilcoxon lists), and whether to run the sensitivity check for assumption 8.
+
+---
+
+## Assumption check after the first run (2026-11-27)
+Source: `notebooks/01_eda.ipynb` (run locally on CPU), the installed `cell-gears` 0.1.2 code, and the GEARS authors' preprocessing notebook `GEARS_misc/data/preprocessing/Norman19.ipynb`.
+
+| # | Result | Status |
+|---|---|---|
+| 1 | `cell-gears` 0.1.2 installs, but it **does not install `torch_geometric`** (`import gears` fails). It must be installed explicitly. Tested on Python 3.11 with torch 2.4.1 CPU; the Colab GPU install still needs to be tested in the GEARS session. | ✅ with a fix |
+| 2 | The Dataverse link works (file 6154020, 161 MB zip). The download took ~3 min locally. | ✅ |
+| 3 | 91,205 cells × 5,045 genes (89,357 after the GEARS GO filter). Sparse CSR, log-normalised per cell (+`log1p`). `layers['counts']` holds raw counts. 91.9 % zeros. | ✅ |
+| 4 | `obs`: `condition`, `cell_type`, `dose_val`, `control`, `condition_name`. ⚠️ `cell_type` = **`A549`**: a wrong label (the cells are K562), hard-coded in the authors' preprocessing notebook. | ✅ + ⚠️ label |
+| 5 | Formats: `ctrl`, `A+ctrl`, **`ctrl+A`** and `A+B`. No unexpected labels. | ✅ |
+| 6 | `uns` keys as expected, indexed by `condition_name` (e.g. `A549_AHR+FEV_1+1`). The gene lists use Ensembl IDs. | ✅ |
+| 7 | **Confirmed: the GEARS DE lists use a t-test** (scanpy's default, because `gears/data_utils.py` passes no `method=`), computed on all perturbations. GEARS also selects the best epoch on validation with the MSE on these top-20 genes. Overlap with our Wilcoxon top-20: median 80 %, minimum 35 %. → we use our Wilcoxon lists for our metrics. | ✅ answered |
+| 8 | **Confirmed:** `normalize_total` + `log1p` + `highly_variable_genes(n_top_genes=5000)` were run on all cells, test perturbations included; then the perturbed genes were added (→ 5,045 genes). `normalize_total` also uses one global scalar, the median of total counts over all cells (negligible effect). | ✅ limitation |
+| 9 | All 105 perturbed genes are in `var`, because they were added on purpose. | ✅ |
+| 10 | There are 12 `MT-` genes, so a standard % mitochondrial QC is not meaningful on 5,045 genes. | ✅ |
+| 11 | `A+B` / `B+A`: no duplicates. **But 47 single genes appear both as `A+ctrl` and `ctrl+A`.** Their Δ correlate at r = 0.93 (median), so they are the same perturbation. | ⚠️ matters for the split |
+| 12 | GEARS defaults in the code: `hidden_size=64`, `num_go_gnn_layers=1`, `decoder_hidden_size=16`, 20 similar genes in each graph, `coexpress_threshold=0.4`, `direction_lambda=0.1`, `uncertainty=False`; `train(epochs=20, lr=1e-3, weight_decay=5e-4)`. | ✅ (read in the code) |
+| 13 | Not checked yet (split session). | ⬜ |
+| 14 | The notebook's peak RAM was 3.7 GB. ⚠️ But `PertData.load` (needed for GEARS) took **10.5 GB RAM** and wrote a 3.6 GB cache. It is close to the free Colab limit, so we need to check whether it fits in the GEARS session. | ✅ EDA / ⚠️ GEARS |
+| 15 | The Wilcoxon test for 283 groups took ~3 min on CPU. It is cached in `DATA_DIR/derived/de_wilcoxon_all.csv.gz`. | ✅ |
+
+Also confirmed in the code:
+- the co-expression graph uses **training data only**: control cells plus training singles (`get_coexpression_network_from_train`, `gears/utils.py`);
+- GEARS drops 7 conditions whose genes are not in its GO graph, which leaves 102 single genes and 128 pairs, as in the paper.
+
+The findings and the decisions for the team are in the last cell of the notebook (§4).

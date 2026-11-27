@@ -1,0 +1,9 @@
+# data and large derived files are never committed (see docs/eda_plan.md)
+data/
+*.h5ad
+*.zip
+*.pkl
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/

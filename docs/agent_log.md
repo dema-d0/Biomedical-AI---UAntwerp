@@ -23,4 +23,54 @@ One entry per agent session. Entries are only appended, never rewritten. The "Hu
     - (2) the Dataverse download link may have changed;
     - (12) the GEARS default hyperparameters are from memory.
   - The agent noticed that the CLAUDE.md copy loaded at session start pointed to `1) Github/`. The CLAUDE.md on disk has since been corrected to `Github/Biomedical-AI---UAntwerp/`.
+- **Update (same session):**
+  - The team added the GEARS paper (B2) as context. The agent updated `docs/eda_plan.md` with what the paper confirms and what it leaves open:
+    - the co-expression graph is built on training data only (Methods);
+    - the training loss uses all genes, not the DE lists;
+    - the main text does not specify the DE test (#7) or the gene selection (#8), so both stay open and need the Supplementary Information or the code;
+    - expected counts: 131 two-gene perturbations, 102 single genes (Fig. 4).
+  - On the team's request, it added a one-line "bottom line" to the #8 limitation.
+  - It created a symlink `5) Repo docs` in the team's Obsidian project folder, pointing to `docs/`.
+  - It created `docs/methods_and_workflow.md`: the workflow with a status per step, data, split and leakage control, model, baselines, metrics, the scaling experiment, limitations, the human-verification checklist and the deliverables, with the reasoning for each choice. Sources: CLAUDE.md, the supervisor-feedback notes and the GEARS paper. No new decisions; it only consolidates the agreed specification.
+- **Human validation:** 
+We have given the agent a claude.md file based on the project notes made until that moment (presentation material, notes about GEARS, critical assumptions and such).
+We checked the plan for the EDA made by the agent, looking for mistakes or misunderstandings. 
+The scope rule for the EDA being on the whole dataset it's ok, not causing data leakage in any way since nothing it shows drives a decision of the model.
+We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE genes, to be verified during the EDA by the agent, which looks for it in the GEARS code.
+## 2026-11-27 – EDA notebook: written, run, assumptions checked
+- **Model:** Opus (Claude Code).
+- **Task requested:** "check if the human validation for this session pre-EDA is ok, and in case go ahead with the EDA".
+- **What the agent did:**
+  - Reviewed the team's Human validation for 2026-11-23: sufficient to proceed. It suggested additions (see below) but did not edit the field.
+  - Installed `cell-gears` 0.1.2 + scanpy in a local Python 3.11 environment (outside the repo). Downloaded the data with GEARS into `Project/data/` (outside the repo, never committed).
+  - Read the installed GEARS code (`data_utils.py`, `pertdata.py`, `gears.py`, `utils.py`) and the authors' preprocessing notebook `GEARS_misc/data/preprocessing/Norman19.ipynb` (fetched with `gh api`, read only).
+  - Created:
+    - `src/virtual_cells/data.py`: condition parsing, Δ computation, the same downloads and GO filter as GEARS;
+    - `tests/test_data.py`: 14 tests, all passing;
+    - `notebooks/01_eda.ipynb`: built from a script, executed end to end, outputs saved;
+    - `results/eda/`: 9 figures and 4 CSV files;
+    - `requirements.txt` and `.gitignore`.
+  - Updated `docs/eda_plan.md` (assumption check table) and `docs/methods_and_workflow.md` (status, hyperparameters, DE test, limitations).
+  - No commit, no push.
+- **Outputs / results** (`results/eda/summary.csv`):
+  - **Size:** 91,205 cells × 5,045 genes; 7,353 control cells; 131 pairs; 152 single conditions = **105 single genes** (47 genes appear as both `A+ctrl` and `ctrl+A`, Δ correlation 0.93); all 131 pairs have both singles; GEARS keeps 102 singles and 128 pairs.
+  - **Effects:** median 232 Wilcoxon DE genes per perturbation; 12 perturbations have < 20.
+  - **CRISPRa target up in 98.3 %** of cases.
+  - **Strong systematic variation:** median r = 0.59 with the leave-one-out mean Δ.
+  - Run time 3.5 min (first run) / 40 s (cached); peak RAM 3.7 GB.
+- **Problems hit and how they were handled:**
+  1. `cell-gears` does not install `torch_geometric`, so it was installed explicitly (noted in `requirements.txt`).
+  2. `sc.pp.neighbors` in scanpy 1.11.5 crashes with scipy ≥ 1.16 (`csr_array.getnnz`), so the UMAP is now computed with `umap-learn` on the PCA coordinates.
+  3. `PertData.load` needs 10.5 GB RAM, so the EDA reads the `.h5ad` file directly and reproduces GEARS's GO filter explicitly.
+- **Scientifically consequential findings (team must verify):**
+  - **Labels:** `cell_type` = `A549` in the file, but the cells are K562 (the label is hard-coded in the authors' preprocessing).
+  - **Labels / split:** `A+ctrl` and `ctrl+A` are the same perturbation. The split and the leakage checks must compare gene sets.
+  - **Metrics:** the GEARS DE lists are t-test (confirmed); our Wilcoxon top-20 overlaps them at a median of 80 %. GEARS also uses its t-test lists for model selection on validation.
+  - **Preprocessing:** HVG selection on all cells is **confirmed** (assumption 8), so it goes in the report as a limitation.
+  - **Leakage:** the co-expression graph is built from training cells only (control + training singles), confirmed in the code.
+- **Open issues / assumptions the agent could not verify:**
+  - The notebook was run locally, not yet on Colab.
+  - `PertData.load` RAM use on Colab (GEARS session).
+  - How GEARS's `simulation` split handles `A+ctrl` vs `ctrl+A` (split session).
+  - Whether the 12 low-DE perturbations need special treatment in the metrics.
 - **Human validation:** _TO BE FILLED BY THE TEAM_ (what we checked, what was wrong, what we corrected)
