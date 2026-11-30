@@ -1,11 +1,30 @@
-# How to check the EDA results (`results/eda/summary.csv`)
+# Human checks – what the team must verify, and how
 
-A guide for the team's human validation of the EDA. The goal is to confirm the agent's numbers **independently**: against the papers, against the figures, and by recomputing a few of them with code the agent did not write.
-When you are done, write in the "Human validation" field of [agent_log.md](agent_log.md) *what* you checked and *how* (e.g. "recomputed the cell counts with our own snippet; numbers match").
+The course grades the **human supervision** of the agent's work. This file collects everything the team must check independently, step by step.
+After each check, write in the "Human validation" field of [04_agent_log.md](04_agent_log.md) **what** you checked, **how** (which file, figure, or your own code) and **what you corrected**. "We checked it and it is OK" without the how is weak evidence.
 
-## 1. What each number means and how to check it
+Status: ☐ to do · ☑ done (tick it yourself; the agent never ticks these).
 
-Tick a box when the check passes. "Snippet" refers to the code in §2.
+## 1. Checklist per workflow step
+| Step | What to verify | Where the evidence is | ✓ |
+|---|---|---|---|
+| Preprocessing | normalisation (log1p per cell), selected genes (HVG on all cells → limitation), no cell filters added by us | notebook §1; [02_report_notes.md](02_report_notes.md) §4.2 | ☐ |
+| Labels | `condition` parsed correctly (`ctrl`, `A+ctrl`, `ctrl+A`, `A+B`); `A+ctrl` and `ctrl+A` pooled into one perturbation (`canonical_condition`) | notebook §2A; `src/virtual_cells/data.py`; tests | ☐ |
+| Controls | control cells really are `ctrl`; the CRISPRa target gene goes up (98.3 %) | notebook §2C; `results/eda/crispra_check.csv` | ☐ |
+| DE genes (evaluation labels) | Wilcoxon per perturbation vs control, BH correction, pooled labels; sanity check on the 189 unmerged perturbations passes | `src/virtual_cells/de.py`; notebook §2C pooled cell | ☐ |
+| EDA numbers | `summary.csv` matches independent recomputation | §2 below | ☐ |
+| Split | by perturbation; no perturbation, gene set or cell in more than one split; 0/1/2-unseen groups correct | split notebook (to come) | ☐ |
+| Baselines | all four implemented as defined in [01_methods_and_workflow.md](01_methods_and_workflow.md) §6; Δ on pooled labels | baselines notebook (to come) | ☐ |
+| Metrics | on Δ; correct gene groups; Jaccard with the agreed rule | metrics code (to come) | ☐ |
+| Leakage | co-expression graph on training only; test never used before the final evaluation | GEARS notebook (to come) | ☐ |
+| Scaling | fixed test set, nested subsets, groups recomputed per subset | scaling notebook (to come) | ☐ |
+
+## 2. EDA: how to check `results/eda/summary.csv`
+The goal is to confirm the agent's numbers **independently**: against the papers, against the figures, and by recomputing a few of them with code the agent did not write.
+
+### 2.1 What each number means and how to check it
+
+Tick a box when the check passes. "Snippet" refers to the code in §2.2.
 
 ### Size and structure
 | Key | Value | Meaning | How to check | ✓ |
@@ -60,7 +79,7 @@ Tick a box when the check passes. "Snippet" refers to the code in §2.
 
 Built-in sanity check (notebook §2C, pooled DE cell): the 189 perturbations that were **not** merged have the same cells as before, so their DE results must be identical to the per-label ones. The cell prints "sanity check passed: 189 …". The first run of this check failed because of a bug in the check itself (SLC38A2 exists only as `ctrl+SLC38A2` and is renamed `SLC38A2+ctrl`); after the fix, all 189 match exactly.
 
-## 2. Independent snippet
+### 2.2 Independent snippet
 
 Paste it into a **new** notebook (or a new cell at the end of `01_eda.ipynb`). It uses only `scanpy`/`pandas`, none of our project code, so it checks the agent's functions independently. Set the path to the `.h5ad` file first.
 
@@ -90,3 +109,5 @@ m = lambda lab: a[a.obs["condition"] == lab][:, g].X.mean()
 print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  # > 0; compare with crispra_check.csv
 ```
 
+
+## 3. Split (to be added in the split session)

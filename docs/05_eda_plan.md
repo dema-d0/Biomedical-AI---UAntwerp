@@ -1,5 +1,7 @@
 # EDA plan – Norman et al. 2019 (GEARS version) on Google Colab T4
 
+> **Status: closed (historical).** This was the plan for the EDA (approved 2026-11-23, executed 2026-11-27). The decisions it asked for were taken on 2026-11-27/29 and are recorded in [02_report_notes.md](02_report_notes.md) §3 and in [04_agent_log.md](04_agent_log.md). Kept for the assumption table and the record.
+
 Status: plan approved by the team on 2026-11-23. Notebook written and run on 2026-11-27: `notebooks/01_eda.ipynb`, results in `results/eda/`. The outcome of each assumption is in the section "Assumption check after the first run" at the end of this file.
 Workflow steps 1–2 of the project (environment + data loading, then EDA). These come before the split, the baselines and GEARS.
 
@@ -145,6 +147,7 @@ Actions:
 ## Decisions for the team (from this plan)
 - Approve the scope rule above (done, 2026-11-23).
 - After the EDA: decide on any split-agnostic filter (e.g. a minimum number of cells), the DE source (expected: our Wilcoxon lists), and whether to run the sensitivity check for assumption 8.
+  → Decided 2026-11-29: no minimum-cells filter; our Wilcoxon lists on pooled labels; no sensitivity check for assumption 8 (reported as a limitation only).
 
 ---
 

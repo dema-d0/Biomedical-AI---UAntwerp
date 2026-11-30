@@ -2,6 +2,8 @@
 
 One entry per agent session. Entries are only appended, never rewritten. The "Human validation" field is filled in by the team.
 
+> File names: on 2026-11-30 the docs were renamed with numbers (see [00_README.md](00_README.md)). Older entries keep the old names: `methods_and_workflow.md` → `01_…`, `report_notes.md` → `02_…`, `checking_eda_results.md` → merged into `03_human_checks.md`, `agent_log.md` → `04_…`, `eda_plan.md` → `05_…`.
+
 ## 2026-11-23 – EDA plan (planning only, no code)
 - **Model:** Opus (Claude Code, plan mode). The session started on 2026-11-17 and the plan was approved on 2026-11-23.
 - **Task requested:** "Write a plan for an EDA notebook that runs on Google Colab (T4 GPU) […] List every assumption you cannot verify yet […] Use plan mode […] No code."
@@ -107,4 +109,35 @@ We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE
   - ⚠️ Scientifically consequential: the pooled DE lists are the evaluation labels for all metrics. Δ for the metrics must also be computed on `condition_pooled` (`compute_delta(adata, condition_key="condition_pooled")`), in the baselines session.
   - How GEARS's `simulation` split handles the two labels (split session).
   - The 2026-11-27 Human validation still mentions "12 perturbations"; after pooling the number for the metrics is 5.
+- **Human validation:** _TO BE FILLED BY THE TEAM_
+
+## 2026-11-30 – EDA notebook: explanations for every figure and table
+- **Model:** Opus (Claude Code).
+- **Task requested:** explain `canonical_condition`, `wilcoxon_de` and the checking snippet; "enrich a bit the eda notebook description, so that it's clear what each graph is showing and what it is for, same for every table".
+- **What the agent did:**
+  - `notebooks/01_eda.ipynb`: added a markdown cell before each code cell, saying what the output shows, how to read it and why it matters; added one-line purposes to sections 2A, 2B, 2C and 3.
+  - Corrected "284 conditions" to "283 perturbation labels" in §2C (the Δ matrix has 283 rows; 284 included `ctrl`).
+  - In the team's results-check cell at the end, replaced the placeholder path with `h5ad_path`, so "Run all" does not fail there.
+  - Text only; no code logic changed and the notebook was not re-executed. Backup of the previous version in the agent's scratchpad.
+- **Outputs / results:** none new.
+- **Open issues / assumptions the agent could not verify:** the team's results-check cell has not been run yet.
+- **Human validation:** We produced a better description of the EDA process and results.
+
+## 2026-11-30 – Review of the human-validation state; docs reorganised
+- **Model:** Opus (Claude Code).
+- **Task requested:** "let's get a good check on the current work and on the current state of the human validation part […] if it's complete or if it's missing critical parts, taking into perspective the report"; "sort the documents in the /docs folder: […] put a number […] or if it makes sense merge some of them".
+- **What the agent did:**
+  - Reviewed every Human validation field and the docs against the course deliverables; findings given in chat (summary under "Open issues" below).
+  - Renamed the docs with numbers (`git mv`, local only): `01_methods_and_workflow.md`, `02_report_notes.md`, `03_human_checks.md`, `04_agent_log.md`, `05_eda_plan.md`; added the index `00_README.md`.
+  - Merged `checking_eda_results.md` and the checklist of `methods_and_workflow.md` §10 into `03_human_checks.md` (one place for everything the team must verify; §10 now links there).
+  - Marked `05_eda_plan.md` as closed (historical) and recorded there the decisions taken on 2026-11-29.
+  - `02_report_notes.md`: corrected the loading-deviation sentence (10.5 GB is RAM, the cache is 3.6 GB); expanded §5 with examples for the agent development record.
+  - Updated all links (docs, notebook markdown, two docstrings). Old log entries keep the old names (note added under the log title). Updated the log path in the project `CLAUDE.md` (outside the repo).
+  - No commit, no push. Tests not re-run: the local test environment was deleted when the scratchpad was cleared; the only code changes are two docstring lines (files compile).
+- **Outputs / results:** none new.
+- **Open issues / assumptions the agent could not verify:**
+  - Human validation missing or weak: 2026-11-29 empty; 2026-11-30 (first entry) describes what the agent did, not what the team checked; 2026-11-27 says the summary was "reviewed" without saying how.
+  - Not yet recorded anywhere: who in the team did each check (needed for the report's group-contributions section).
+  - Repo `README.md` is 2 lines (deliverable: run instructions, dependencies, data sources, tests, one reproducing command).
+  - The EDA notebook has not yet been run on Colab.
 - **Human validation:** _TO BE FILLED BY THE TEAM_

@@ -2,11 +2,11 @@
 
 **This is the single place for the limitations** (§4); other docs link here.
 
-Collected facts, decisions and explanations to use when writing the report, together with [agent_log.md](agent_log.md) (who did what, and how we checked it).
-Technical details live in [methods_and_workflow.md](methods_and_workflow.md) and [eda_plan.md](eda_plan.md); this file says **what to write and why**, in plain words.
+Collected facts, decisions and explanations to use when writing the report, together with [04_agent_log.md](04_agent_log.md) (who did what, and how we checked it).
+Technical details live in [01_methods_and_workflow.md](01_methods_and_workflow.md) and [05_eda_plan.md](05_eda_plan.md); this file says **what to write and why**, in plain words.
 
 Status tags: ✅ decided by the team · 🟡 proposed, waiting for team confirmation · 📝 must appear in the report.
-All decisions below were confirmed by the team on 2026-11-29 (see the Human validation of 2026-11-27 in [agent_log.md](agent_log.md)).
+All decisions below were confirmed by the team on 2026-11-29 (see the Human validation of 2026-11-27 in [04_agent_log.md](04_agent_log.md)).
 
 ---
 
@@ -24,7 +24,7 @@ All decisions below were confirmed by the team on 2026-11-29 (see the Human vali
 - Evidence: the label is hard-coded in the GEARS preprocessing script; red-blood-cell markers are expressed in almost all control cells (HBZ/HBG2 95 %, GYPA/GYPB 93–94 %), lung markers are absent (NAPSA, KRT19 ≈ 0 %); the Norman paper uses K562.
 - It does not affect any computation. Suggested wording: *"The GEARS-processed file labels all cells as A549; marker genes and the original publication confirm K562. This is a metadata error in a widely used benchmark file and does not affect our analysis."*
 
-📝 **Loading deviation:** we read the `.h5ad` directly instead of calling `PertData.load`, because `PertData.load` builds a 10.5 GB cache. We reproduce its GO-graph filter in `virtual_cells.data.in_gears_go_graph`.
+📝 **Loading deviation:** the EDA reads the `.h5ad` directly instead of calling `PertData.load`, because `PertData.load` peaked at ~10.5 GB RAM and writes a 3.6 GB graph cache (free Colab: ~12.7 GB). We reproduce its GO-graph filter in `virtual_cells.data.in_gears_go_graph`.
 
 📝 **Same single perturbation under two labels:** 47 genes appear both as `A+ctrl` and `ctrl+A`. Their Δ profiles agree (median Pearson 0.93, vs 0.23 between different genes), so they are the same perturbation.
 - ✅ Treated as one perturbation, so the same gene cannot end up in train under one label and in test under the other (§3.4).
@@ -62,7 +62,7 @@ Figures: [results/eda/](../results/eda/) (9 PNGs). Run time ≈ 3.5 min on CPU, 
    - Removing perturbations because of an EDA result would be a data-driven selection; GEARS keeps them too.
    - A perturbation where activation failed (ZBTB25) is still a valid test case: the right prediction is "almost no change".
    - 📝 Report the 98.3 % and list the exceptions.
-6. **GEARS hyperparameters** = defaults of `cell-gears` 0.1.2, read from the code (list in [methods_and_workflow.md §5](methods_and_workflow.md)).
+6. **GEARS hyperparameters** = defaults of `cell-gears` 0.1.2, read from the code (list in [01_methods_and_workflow.md §5](01_methods_and_workflow.md)).
 
 ## 4. Limitations (report: "Limitations")
 
@@ -76,13 +76,18 @@ Figures: [results/eda/](../results/eda/) (9 PNGs). Run time ≈ 3.5 min on CPU, 
    - Telling the supervisor: optional (ℹ️ could be a short line in the next update).
 3. 📝 **Wrong cell-type label** in the data file (see §1).
 4. 📝 **Two labels for the same single perturbation** (see §1); handled by working on gene sets.
-5. **EDA on the full dataset**, descriptive only: no model, gene or hyperparameter choice was based on it (scope rule in [eda_plan.md](eda_plan.md)).
+5. **EDA on the full dataset**, descriptive only: no model, gene or hyperparameter choice was based on it (scope rule in [05_eda_plan.md](05_eda_plan.md)).
 6. 📝 **Compute:** 3 seeds instead of the paper's 5 splits → wider confidence intervals.
 
 ## 5. Agent use (report: "Agent development record")
 
-- Session-by-session record: [agent_log.md](agent_log.md).
-- Examples of the agent being corrected or checked by the team, worth citing: the `torch_geometric` dependency missing from `cell-gears`; the A549 label question (team asked "are we sure it's the right dataset?", answered with marker genes); the t-test vs Wilcoxon discrepancy found by reading the GEARS code.
+- Session-by-session record: [04_agent_log.md](04_agent_log.md).
+- Examples worth citing (team checks and corrections, and problems the agent found or made):
+  - the team questioned the `A549` label ("are we sure it's the right dataset?"); the agent answered with marker genes and the authors' code;
+  - the team asked to pool `A+ctrl`/`ctrl+A` and to recompute the DE genes; the agent's own sanity check then failed on a bug in the check (SLC38A2), which was found and fixed before any result was used;
+  - the agent first described the gene-selection leak as "inflating" scores, then corrected it to "direction uncertain" when asked to explain it;
+  - the team edited and reorganised the log itself (removed an entry it did not want, rewrote validation notes);
+  - problems found by the agent: `torch_geometric` missing from `cell-gears`; the t-test vs Wilcoxon discrepancy in the GEARS code; the HVG selection on all cells.
 
 ---
 *(Add new items as they come up; keep the status tags up to date.)*
