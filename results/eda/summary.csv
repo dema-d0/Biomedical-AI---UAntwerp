@@ -23,3 +23,9 @@ median_top20_overlap_with_gears_ttest,0.8
 crispra_fraction_target_up,0.983
 systematic_norm_ratio,0.608
 median_pearson_to_loo_mean,0.588
+n_pooled_perturbations,236
+n_pooled_singles,105
+min_cells_per_pooled_pert,49
+median_de_genes_wilcoxon_pooled,263.0
+n_pooled_perts_below_20_de_genes,5
+median_top20_overlap_pooled_vs_label,0.85

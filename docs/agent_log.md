@@ -36,7 +36,7 @@ One entry per agent session. Entries are only appended, never rewritten. The "Hu
 We have given the agent a claude.md file based on the project notes made until that moment (presentation material, notes about GEARS, critical assumptions and such).
 We checked the plan for the EDA made by the agent, looking for mistakes or misunderstandings. 
 The scope rule for the EDA being on the whole dataset it's ok, not causing data leakage in any way since nothing it shows drives a decision of the model.
-We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE genes, to be verified during the EDA by the agent, which looks for it in the GEARS code.
+We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE genes, to be verified during the EDA by the agent, which looks for it in the GEARS code. → Checked on 2026-11-27: GEARS uses a t-test for its own DE lists; we keep the Wilcoxon test for our metrics (see the 2026-11-27 Human validation).
 ## 2026-11-27 – EDA notebook: written, run, assumptions checked
 - **Model:** Opus (Claude Code).
 - **Task requested:** "check if the human validation for this session pre-EDA is ok, and in case go ahead with the EDA".
@@ -76,4 +76,35 @@ We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE
 - **Update (same day), on the team's questions:**
   - The team asked whether the dataset is right, given the `A549` label. The agent added a marker check to the notebook (§1): erythroid genes HBZ, HBG2, GYPA and GYPB are expressed in > 93 % of control cells, and lung markers are absent. With the provenance (label hard-coded in the authors' preprocessing) and the matching perturbation counts, this confirms the data is the Norman K562 screen.
   - On the team's request, the deviation "EDA reads the `.h5ad` directly, not `PertData.load` (10.5 GB RAM)" is now noted in `docs/methods_and_workflow.md` §3 and §5, and flagged in the notebook.
-- **Human validation:** _TO BE FILLED BY THE TEAM_ (what we checked, what was wrong, what we corrected)
+- **Human validation:** We checked the results from the EDA made by the agent.
+  - **Summary results:** we checked the summary results of the EDA (`results/eda/summary.csv` and figures) and reviewed their correctness, which is OK for the current state of the work.
+  - **Cell line:** the file labels the cells as A549. We checked the marker-gene evidence added by the agent (red-blood-cell markers HBZ, HBG2, GYPA, GYPB in > 93 % of control cells, lung markers absent) and agree that the cells are K562. Decision: mention the wrong label in the report as a data-quality issue.
+  - **Minimum cells:** we decided not to filter perturbations measured on few cells, because the minimum is 49 cells, which we think is a reasonable amount (filters are usually applied at 5–10 cells). It is also the choice made in the GEARS paper. Decided before seeing any result.
+  - **DE genes:** the agent found in the GEARS code that GEARS computes its DE lists with a t-test (this answers the check left open on 2026-11-23). We keep our Wilcoxon lists for all metrics; they share about 80 % of the top-20 genes with GEARS's lists. 12 perturbations have fewer than 20 significant DE genes because their effect is weak; for those, the top-20 also contains genes that don't really change, and the "weak" group is empty. Decision: keep the fixed top-20 rule and mention these 12 perturbations in the report.
+  - **Gene selection (HVG):** the GEARS authors kept only 5,045 genes as "highly variable genes", and this selection was made using all the cells, including cells of perturbations that will later be in the test set. So if a gene changes a lot only when a test perturbation is applied, it is more likely to be on the list. We can't fix it, because the GEARS file no longer contains the other ~25,000 genes, and we can't measure its effect either. It affects all methods equally, so it doesn't touch the comparison between GEARS and the baselines, which is our research question. Decision: state it in the Limitations of the report (telling the supervisor is optional).
+  - **Double labels:** we decided to treat `A+ctrl` and `ctrl+A` as the same perturbation, since it is the same experiment (Δ correlation 0.93) → both labels will always go into the same split, and their cells will be pooled when computing Δ and the DE genes.
+  - **CRISPRa exceptions:** the target gene went up in 98.3 % of cases. We checked the 7 exceptions and decided to keep them and list them in the report, since after a closer analysis:
+    - ZBTB25 accounts for 3 of the 7. It fails in every condition it appears in, with Δ ≈ 0: its activation most likely didn't work (probably a weak guide). It is still a valid test case (the right prediction is "almost no change").
+    - CKS1B is the only clear decrease (−0.19).
+    - CELF2, C3orf72 and PLK4 are essentially zero (|Δ| < 0.035), which is just noise.
+
+## 2026-11-29 – Report notes, confirmed EDA decisions, DE genes on pooled labels
+- **Model:** Opus (Claude Code).
+- **Task requested:** explain the gene-selection limitation and collect the report material in one document; review the team's Human validation fields; record the confirmed decisions; "The DE genes must be recomputed with the labels pooled – let's do this"; a guide to check `summary.csv`.
+- **What the agent did:**
+  - Docs: created `docs/report_notes.md` (findings, decisions, limitations with suggested report wording; the only place for the limitations) and `docs/checking_eda_results.md` (what each `summary.csv` number means, how to check it, an independent snippet using only scanpy/pandas). Updated `docs/methods_and_workflow.md` (§2 status, §7 DE genes, §9 now links to `report_notes.md`) and notebook §4.
+  - On the team's request, rewrote the 2026-11-27 Human validation field into one bullet per topic (keeping the team's text) and added a pointer to the Wilcoxon answer in the 2026-11-23 field.
+  - Code: `canonical_condition` in `src/virtual_cells/data.py` (`ctrl+A` → `A+ctrl`, pairs unchanged); new `src/virtual_cells/de.py` with `wilcoxon_de` (scanpy Wilcoxon, all genes, ranked by |score|, BH correction; does not modify `adata`). Tests: 3 new in `tests/test_data.py`, new `tests/test_de.py` (planted DE genes are found); **23 tests pass**.
+  - Notebook §2C: new cell computing DE on pooled labels (cached `DATA_DIR/derived/de_wilcoxon_pooled.csv.gz`, outside the repo), with asserts and a sanity check; outputs `results/eda/de_counts_pooled.csv` and 6 new rows in `summary.csv`. Notebook re-executed end to end.
+  - No commit, no push.
+- **Outputs / results:**
+  - 236 pooled perturbations (105 singles, 47 merged from two labels; 131 pairs). Median DE genes 263 (per label: 232). **5** perturbations with < 20 DE genes (per label: 12): PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL. Merged singles: pooled top-20 shares a median 85 % (min 55 %) with each label's own top-20.
+  - Sanity check: the 189 unmerged perturbations give DE results identical to the per-label run.
+  - ⚠️ The first run **failed** on this sanity check. Cause: a bug in the check itself (SLC38A2 exists only as `ctrl+SLC38A2` and is renamed `SLC38A2+ctrl`, so it was looked up under the wrong name). Fixed by mapping each pooled name back to its original label; no change to the DE computation.
+  - The independent snippet in `checking_eda_results.md` was run by the agent: all 8 values match `summary.csv`.
+  - CRISPRa exceptions: 7 of 414 (condition, target) pairs; ZBTB25 fails in all 3 of its conditions, CKS1B is the only clear decrease.
+- **Open issues / assumptions the agent could not verify:**
+  - ⚠️ Scientifically consequential: the pooled DE lists are the evaluation labels for all metrics. Δ for the metrics must also be computed on `condition_pooled` (`compute_delta(adata, condition_key="condition_pooled")`), in the baselines session.
+  - How GEARS's `simulation` split handles the two labels (split session).
+  - The 2026-11-27 Human validation still mentions "12 perturbations"; after pooling the number for the metrics is 5.
+- **Human validation:** _TO BE FILLED BY THE TEAM_

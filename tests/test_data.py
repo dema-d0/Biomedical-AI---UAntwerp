@@ -10,6 +10,7 @@ import scipy.sparse as sp
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from virtual_cells.data import (  # noqa: E402
+    canonical_condition,
     compute_delta,
     condition_class,
     group_means,
@@ -85,3 +86,25 @@ def test_in_gears_go_graph():
     assert in_gears_go_graph("A+ctrl", genes)
     assert in_gears_go_graph("A+B", genes)
     assert not in_gears_go_graph("A+C", genes)
+
+
+@pytest.mark.parametrize(
+    "label, expected",
+    [("ctrl", "ctrl"), ("KLF1+ctrl", "KLF1+ctrl"), ("ctrl+KLF1", "KLF1+ctrl"), ("AHR+FEV", "AHR+FEV")],
+)
+def test_canonical_condition(label, expected):
+    assert canonical_condition(label) == expected
+
+
+def test_canonical_condition_rejects_bad_labels():
+    with pytest.raises(ValueError):
+        canonical_condition("A+B+C")
+
+
+def test_pooled_delta_uses_cells_of_both_labels():
+    a = _toy_adata()
+    a.obs["condition"] = ["ctrl", "ctrl", "A+ctrl", "ctrl+A", "A+B"]
+    a.obs["condition_pooled"] = a.obs["condition"].map(canonical_condition)
+    d = compute_delta(a, condition_key="condition_pooled")
+    assert sorted(d.index) == ["A+B", "A+ctrl"]
+    np.testing.assert_allclose(d.loc["A+ctrl"].values, [2, 2, 0])  # mean of both cells − ctrl

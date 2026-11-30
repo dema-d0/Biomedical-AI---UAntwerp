@@ -20,7 +20,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 |---|---|---|---|---|
 | 0 | Scientific design (questions, data, metrics, baselines) | Specification agreed with the supervisor | ✅ | this file |
 | 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [eda_plan.md](eda_plan.md) §0–1 |
-| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | 🟡 run 2026-11-27, team decisions pending | [eda_plan.md](eda_plan.md) |
+| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [eda_plan.md](eda_plan.md) |
 | 3 | Split + leakage checks | Saved splits, number of perturbations per group, passing `assert`s | ⬜ | §4 |
 | 4 | Baselines (before GEARS) | First results table | ⬜ | §6 |
 | 5 | GEARS training (3 seeds) | Models + predictions, training times | ⬜ | §5 |
@@ -100,7 +100,7 @@ All metrics are computed on **Δ, never on raw expression**.
   - weak = other significant DE genes (adjusted p < 0.05);
   - non-responsive = the rest.
   - *Why:* the supervisor warned that the top-20 alone over-weights large changes, and all genes together are dominated by genes that do not move. The "weak" group tests whether a model captures small but significant changes.
-- **DE genes:** Wilcoxon rank-sum test (scanpy `rank_genes_groups`), each perturbation vs control, with Benjamini–Hochberg correction. The GEARS precomputed lists use a t-test (confirmed in the code), so we use our own Wilcoxon lists for all methods (team decision 2026-11-27). 12 perturbations have fewer than 20 significant DE genes.
+- **DE genes:** Wilcoxon rank-sum test (scanpy `rank_genes_groups`), each perturbation vs control, with Benjamini–Hochberg correction. The GEARS precomputed lists use a t-test (confirmed in the code), so we use our own Wilcoxon lists for all methods (team decision 2026-11-27). `A+ctrl` and `ctrl+A` are pooled before computing Δ and DE (team decision 2026-11-29; `virtual_cells.data.canonical_condition`). The DE lists for the metrics are `DATA_DIR/derived/de_wilcoxon_pooled.csv.gz` (236 perturbations, computed with `virtual_cells.de.wilcoxon_de` in notebook §2C); 5 of them have fewer than 20 significant DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The per-label cache `de_wilcoxon_all.csv.gz` is descriptive only.
 - Results are reported **per difficulty group** (§4), as mean ± s.d. over the seeds.
 
 ## 8. Extra experiment: scaling with the number of training perturbations
@@ -110,16 +110,7 @@ All metrics are computed on **Δ, never on raw expression**.
 - **Difficulty groups are recomputed for each subset.** Removing training perturbations can turn a "0 unseen" test pair into a "1 unseen" one. We report how many test perturbations fall in each group for each subset, and we compare results within the same group.
 
 ## 9. Limitations (for the report)
-1. **One cell line (K562):** no claim about new cell types.
-2. **Inherited leakage in gene selection (confirmed 2026-11-27):** in the GEARS version, the ~5k genes were selected (HVG) on the full dataset, test perturbations included (`GEARS_misc/data/preprocessing/Norman19.ipynb`).
-   - This does not change the comparison between methods: all methods are scored on the same genes.
-   - It may inflate absolute scores.
-   - To confirm, then report and tell the supervisor. Details in [eda_plan.md](eda_plan.md), assumption 8.
-3. **Wrong cell-type label in the data file (team decision 2026-11-27: mention in the report):** `cell_type` = `A549`, but the cells are K562. The label was hard-coded by the GEARS authors; marker genes confirm K562 (notebook §1). It does not affect any computation, but it is a data-quality issue in a widely used benchmark file.
-4. **Same single perturbation under two labels:** 47 genes appear as both `A+ctrl` and `ctrl+A` (Δ correlation 0.93). The split and the leakage checks must work on gene sets.
-5. **EDA on the full dataset:** descriptive only, and no decision is based on it (scope rule in [eda_plan.md](eda_plan.md)).
-6. **Compute budget:** 3 seeds instead of the paper's 5 splits means wider confidence intervals.
-7. *(more to add as they come up)*
+Kept in one place only: [report_notes.md](report_notes.md) §4, with plain-language explanations and suggested report wording.
 
 ## 10. Human verification (cannot be delegated to the agent)
 The course asks the team to check these independently. Results are recorded in the "Human validation" field of [agent_log.md](agent_log.md).

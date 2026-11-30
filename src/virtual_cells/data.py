@@ -62,6 +62,24 @@ def condition_class(condition: str) -> str:
     raise ValueError(f"Unexpected condition label: {condition!r}")
 
 
+def canonical_condition(condition: str) -> str:
+    """One label per perturbation: ``ctrl+A`` becomes ``A+ctrl``.
+
+    Team decision 2026-11-29: ``A+ctrl`` and ``ctrl+A`` are the same perturbation
+    (same gene activated), so their cells are pooled for Δ and DE genes, and both
+    labels always go into the same split. Pair labels are returned unchanged
+    (the EDA found no pair written in both orders); ``ctrl`` stays ``ctrl``.
+
+    >>> canonical_condition("ctrl+KLF1")
+    'KLF1+ctrl'
+    >>> canonical_condition("AHR+FEV")
+    'AHR+FEV'
+    """
+    if condition_class(condition) == "single":
+        return f"{parse_condition(condition)[0]}+{CTRL}"
+    return condition
+
+
 # ---------------------------------------------------------------------------
 # Group means and Δ
 # ---------------------------------------------------------------------------
