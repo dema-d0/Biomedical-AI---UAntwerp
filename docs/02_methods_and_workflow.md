@@ -21,7 +21,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 0 | Scientific design (questions, data, metrics, baselines) | Specification agreed with the supervisor | ✅ | this file |
 | 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [01_development.md](01_development.md) Step 0 |
 | 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
-| 3 | Split + leakage checks | Saved splits, number of perturbations per group, passing `assert`s | ⬜ | §4 |
+| 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
 | 4 | Baselines (before GEARS) | First results table | ⬜ | §6 |
 | 5 | GEARS training (3 seeds) | Models + predictions, training times | ⬜ | §5 |
 | 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
@@ -53,6 +53,9 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
   - no perturbation in more than one split;
   - no cell in more than one split;
   - each test group really has 0, 1 or 2 unseen genes, recomputed by us from the training set (we do not just trust the GEARS labels).
+- **Implementation (2026-12-01):** `virtual_cells.split` runs GEARS's `DataSplitter` (simulation, `train_gene_set_size=0.75`, `combo_seen2_train_frac=0.75`) on the 276 GEARS-kept labels, seeds 1, 2, 3; `check_split` holds the asserts, plus: `A+ctrl`/`ctrl+A` in the same split, 0-unseen pairs have both singles in training. Splits saved in `results/splits/split_seed{1,2,3}.json`.
+- **Group definition:** "seen" = perturbed in the final training set. GEARS assigns its groups before moving 10 % of the training genes to validation, so its labels differ from ours for 3–19 test perturbations per seed; we use ours.
+- **Sizes per seed** (test, pooled perturbations): 0 unseen 9–15, 1 unseen 44–52, 2 unseen 12–14, unseen single 26.
 - **Rule:** test perturbations are never used before the final evaluation. This covers graph building, gene selection, normalisation statistics and any choice of model or hyperparameters.
 - **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [01_development.md](01_development.md) Step 0).
 

@@ -17,8 +17,8 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 | # | Step | Where | Status |
 |---|---|---|---|
 | 1–2 | Data loading + exploratory data analysis | [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb), [results/eda/](results/eda/) | ✅ done |
-| 3 | Split by perturbation + leakage checks | – | ⬜ next |
-| 4 | Baselines (no change, perturbed mean, matching mean, additive) | – | ⬜ |
+| 3 | Split by perturbation + leakage checks | [notebooks/02_split.ipynb](notebooks/02_split.ipynb), [results/splits/](results/splits/) | ✅ done |
+| 4 | Baselines (no change, perturbed mean, matching mean, additive) | – | ⬜ next |
 | 5 | GEARS training (from scratch, 3 seeds) | – | ⬜ |
 | 6 | Evaluation + scaling experiment | – | ⬜ |
 
@@ -40,10 +40,11 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 
 ## Repository layout
 ```
-notebooks/          one notebook per workflow step (01_eda.ipynb so far)
+notebooks/          one notebook per workflow step (01_eda, 02_split)
 src/virtual_cells/  helper code used by the notebooks
   data.py           condition labels, Δ (perturbed − control mean), data download
   de.py             differentially expressed genes (Wilcoxon test vs control)
+  split.py          train/val/test split by perturbation (GEARS 'simulation') + leakage checks
 tests/              unit tests for src/ (pytest)
 results/            small outputs (figures, CSV tables), committed
 docs/               development log + report notes, methods (start at docs/00_README.md)
@@ -80,7 +81,7 @@ cd notebooks && jupyter nbconvert --to notebook --execute --inplace 01_eda.ipynb
 ```
 - With `uv`, run `uv venv --python 3.11 .venv` and then `uv pip install …` with the same packages.
 - If `VC_DATA_DIR` is not set, the notebook uses `data/` inside the repo, which `.gitignore` excludes.
-- The GEARS packages (`cell-gears`, `torch_geometric`, `torch`) are listed in [requirements.txt](requirements.txt). They are only needed from step 5 onwards.
+- The GEARS packages (`cell-gears`, `torch_geometric`, `torch`) are listed in [requirements.txt](requirements.txt). They are needed from step 3 onwards (the split uses GEARS's code): `pip install cell-gears==0.1.2 torch_geometric==2.8.1 torch`.
 
 **Run time and memory of the EDA**, measured locally on CPU (per-step timings are in [results/eda/timings_seconds.csv](results/eda/timings_seconds.csv)):
 
@@ -112,6 +113,7 @@ They need no download and run in a few seconds.
 |---|---|
 | [docs/01_development.md](docs/01_development.md) | what we did per step, assumptions and decisions, the team's human feedback, report notes |
 | [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md) | method and status of every step |
+| [docs/03_human_feedback_todo.md](docs/03_human_feedback_todo.md) | open human checks and decisions, with urgency |
 
 ## Use of AI assistance
 Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. What the agent did, the decisions, and how the team checked the work are in [docs/01_development.md](docs/01_development.md).
