@@ -121,4 +121,7 @@ Parts of the code and documentation were written with an AI coding agent (Claude
 - Roohani Y., Huang K., Leskovec J. (2024). Predicting transcriptional outcomes of novel multigene perturbations with GEARS. *Nature Biotechnology* 42, 927–935.
 
 ## Authors
----
+Marco De Meo
+Sebastián Van Dooren
+Inas Yachou
+Younes Alem
