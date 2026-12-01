@@ -220,6 +220,14 @@ The tests show that each check fails on a split built to break it.
 - **pandas/scipy compatibility.** GEARS indexes a sparse matrix with a pandas Series, which current scipy rejects. A two-line patch gives the Series a `nonzero` method; the result is unchanged.
 - **Determinism.** GEARS does not set seeds, so we set them. GPU kernels can still give tiny run-to-run differences.
 
+**Local smoke test (agent, 2026-12-01).** A tiny split (5 train, 2 val, 3 test labels), 1 epoch, on CPU, using the same code end to end:
+- load peak 8.4 GB, run peak 9.6 GB;
+- the co-expression file was rebuilt under the run's own name;
+- `predictions.npz` has the expected shapes: 3 test perturbations × 5,045 genes, plus control mean and cell counts;
+- the test groups were recomputed correctly.
+
+It only proves that the pipeline works; the numbers mean nothing after 1 epoch on 5 perturbations. Time on a T4 is still unknown.
+
 **Checks for the team:**
 - ☐ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
 - ☐ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
@@ -270,6 +278,9 @@ We reorganised the documents that support the implementation in perspective of t
 - the **methods and workflow** file explains the techical state of the project
 
 ### 2026-12-01 – about Step 3 (split and leakage checks)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-12-01 – about Step 5 (GEARS: plan, code and runs)
 _TO BE FILLED BY THE TEAM_
 
 ---

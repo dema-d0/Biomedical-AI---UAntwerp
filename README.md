@@ -19,7 +19,7 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 | 1–2 | Data loading + exploratory data analysis | [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb), [results/eda/](results/eda/) | ✅ done |
 | 3 | Split by perturbation + leakage checks | [notebooks/02_split.ipynb](notebooks/02_split.ipynb), [results/splits/](results/splits/) | ✅ done |
 | 4 | Baselines (no change, perturbed mean, matching mean, additive) | – | ⬜ next |
-| 5 | GEARS training (from scratch, 3 seeds) | – | ⬜ |
+| 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb) | 🟡 code ready, runs pending |
 | 6 | Evaluation + scaling experiment | – | ⬜ |
 
 ## Data
@@ -40,11 +40,12 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 
 ## Repository layout
 ```
-notebooks/          one notebook per workflow step (01_eda, 02_split)
+notebooks/          one notebook per workflow step (01_eda, 02_split, 03_gears)
 src/virtual_cells/  helper code used by the notebooks
   data.py           condition labels, Δ (perturbed − control mean), data download
   de.py             differentially expressed genes (Wilcoxon test vs control)
   split.py          train/val/test split by perturbation (GEARS 'simulation') + leakage checks
+  gears_run.py      one GEARS training run (seed, fraction of training perturbations) + saved predictions
 tests/              unit tests for src/ (pytest)
 results/            small outputs (figures, CSV tables), committed
 docs/               development log + report notes, methods (start at docs/00_README.md)

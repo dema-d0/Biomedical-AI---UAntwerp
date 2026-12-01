@@ -72,7 +72,8 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Hyperparameters:** the defaults of `cell-gears` 0.1.2, read from the code: hidden_size 64, 1 GO-GNN layer, decoder_hidden_size 16, 20 neighbours per graph, co-expression threshold 0.4, direction_lambda 0.1, uncertainty off; 20 epochs, lr 1e-3, weight_decay 5e-4. GEARS selects the epoch with the lowest validation MSE on the top-20 DE genes (its t-test lists).
 - **Model selection** on validation. **3 seeds**, or 5 if training is fast (5 matches the 5 splits of the paper).
   - *Why 3:* the minimum for reporting mean ± standard deviation within the budget of a free Colab GPU.
-- **Compute:** one GPU (Google Colab T4). We expect ≤ ~1 h per run; to be measured and reported. ⚠️ RAM: `PertData.load` needs ~10.5 GB (measured locally); Colab free has ~12.7 GB.
+- **Compute:** one GPU (Google Colab T4) per run; the team runs in parallel on 4 accounts, results in a shared Drive folder (decision 2026-12-01). We expect ≤ ~1 h per run; to be measured and reported. RAM: `PertData.load` peaked at 13.6 GB because of an unused dense raw-count layer; we drop it on load (`virtual_cells.gears_run.load_pert_data`), which brings it under Colab's 12.7 GB.
+- **Implementation (2026-12-01):** `notebooks/03_gears.ipynb` + `virtual_cells.gears_run`: GEARS `custom` split from our JSON files; co-expression graph rebuilt from each run's training cells (GEARS's cache file is made unique per run and deleted first, otherwise runs with the same seed would share a graph); seeds fixed for Python/NumPy/torch; test predictions averaged per perturbation and saved; GEARS's built-in test analysis skipped.
 
 ## 6. Baselines
 Δ = mean log-expression (perturbed) − mean log-expression (control), per gene.

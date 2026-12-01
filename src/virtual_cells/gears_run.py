@@ -1,0 +1,190 @@
+"""Train GEARS on one of our splits and save its test predictions.
+
+One *run* = one (seed, fraction of training perturbations). For each run:
+- the split comes from ``results/splits/split_seed{seed}.json`` (Step 3), reduced
+  to ``frac`` of the training perturbations for the scaling experiment
+  (``virtual_cells.split.scaling_subset``); validation and test never change;
+- GEARS is trained from scratch with the default hyperparameters of cell-gears 0.1.2;
+  GEARS builds its co-expression graph from the **training** cells of this run only.
+  Its cache file is deleted first, and its name is made unique per run, because GEARS
+  names it only by split / seed / gene-set size and would otherwise reuse another
+  run's graph (leakage between runs);
+- model selection is GEARS's own: the epoch with the lowest validation MSE on its
+  top-20 DE genes;
+- the test predictions (mean over the cells of each perturbation) are saved;
+  GEARS's built-in test analysis is skipped (we compute our own metrics in Step 6).
+
+A run is skipped if ``meta.json`` says it is done, so an interrupted session can be
+restarted and continues where it stopped.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pickle
+import random
+import resource
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .data import CTRL
+from .split import check_split, difficulty_groups, scaling_subset
+
+GEARS_DEFAULTS = {"hidden_size": 64, "epochs": 20, "lr": 1e-3, "batch_size": 32, "test_batch_size": 128}
+
+
+def run_id(seed: int, frac: float) -> str:
+    return f"seed{seed}_frac{int(round(frac * 100)):03d}"
+
+
+def set_seeds(seed: int) -> None:
+    """Fix Python, NumPy and torch seeds. GPU kernels may still be slightly non-deterministic."""
+    import torch
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def load_split(splits_dir, seed: int, frac: float) -> dict:
+    """``{condition: 'train'|'val'|'test'}`` for this run (``ctrl`` in train)."""
+    d = json.loads((Path(splits_dir) / f"split_seed{seed}.json").read_text())
+    split = {c: s for s, cs in d["split"].items() for c in cs}
+    split[CTRL] = "train"
+    if frac < 1:
+        split = scaling_subset(split, frac, seed)
+    check_split(split)
+    return split
+
+
+def _compat_patches() -> None:
+    """Make cell-gears 0.1.2 work with current pandas/scipy (no change in behaviour).
+
+    GEARS indexes a scipy sparse matrix with a boolean pandas Series
+    (``adata.X[adata.obs.condition == 'ctrl']`` in ``GEARS.__init__``); recent scipy
+    calls ``.nonzero()`` on it, which pandas Series no longer have. We give Series
+    that method (same result as on the NumPy array).
+    """
+    import pandas as pd
+
+    if not hasattr(pd.Series, "nonzero"):
+        pd.Series.nonzero = lambda self: np.asarray(self).nonzero()
+
+
+def load_pert_data(data_dir):
+    """GEARS ``PertData.load('norman')``.
+
+    The first call builds ``norman/data_pyg/cell_graphs.pkl`` (3.6 GB, independent
+    of the split) inside ``data_dir``; later calls only read it.
+    Memory: the file stores the raw counts as a dense 1.8 GB layer that GEARS never
+    uses; we drop it right after reading, before the cell graphs are loaded
+    (peak RAM ~13.6 → ~9-10 GB, so it fits a free Colab runtime with 12.7 GB).
+    """
+    import gears.pertdata as gp
+    from gears import PertData
+
+    _compat_patches()
+    original = gp.sc.read_h5ad
+
+    def read_without_counts(*args, **kwargs):
+        a = original(*args, **kwargs)
+        a.layers.clear()
+        return a
+
+    gp.sc.read_h5ad = read_without_counts
+    try:
+        pert_data = PertData(str(data_dir))
+        pert_data.load(data_name="norman")
+    finally:
+        gp.sc.read_h5ad = original
+    return pert_data
+
+
+def peak_ram_gb() -> float:
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2  # Linux: kB
+
+
+def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
+                  device: str = "cuda", epochs: int = GEARS_DEFAULTS["epochs"],
+                  split_override: dict | None = None) -> dict:
+    """Train one GEARS run and save ``predictions.npz``, ``model.pt``, ``meta.json`` in ``out_dir/run_id``.
+
+    ``split_override`` replaces the split (used only by the smoke test).
+    """
+    import torch
+    from gears import GEARS
+    from gears.inference import evaluate
+
+    rid = run_id(seed, frac) if split_override is None else f"smoke_seed{seed}"
+    run_dir = Path(out_dir) / rid
+    meta_path = run_dir / "meta.json"
+    if meta_path.exists() and json.loads(meta_path.read_text()).get("done"):
+        print(f"[{rid}] already done, skipped")
+        return json.loads(meta_path.read_text())
+    run_dir.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+
+    split = split_override or load_split(splits_dir, seed, frac)
+    set2conditions = {s: sorted(c for c, v in split.items() if v == s) for s in ("train", "val", "test")}
+    known = set(pert_data.adata.obs["condition"].astype(str).unique())
+    missing = set(split) - known
+    assert not missing, f"split labels not in GEARS's data: {sorted(missing)[:5]}"
+    with open(run_dir / "split.pkl", "wb") as f:
+        pickle.dump(set2conditions, f)
+
+    pert_data.prepare_split(split="custom", split_dict_path=str(run_dir / "split.pkl"))
+    # make GEARS's co-expression cache file unique to this run, and rebuild it
+    pert_data.seed, pert_data.train_gene_set_size, pert_data.subgroup = seed, rid, None
+    coexp = Path(pert_data.data_path) / pert_data.dataset_name / f"custom_{seed}_{rid}_0.4_20_co_expression_network.csv"
+    coexp.unlink(missing_ok=True)
+
+    set_seeds(seed)
+    pert_data.get_dataloader(batch_size=GEARS_DEFAULTS["batch_size"], test_batch_size=GEARS_DEFAULTS["test_batch_size"])
+    model = GEARS(pert_data, device=device)
+    model.model_initialize(hidden_size=GEARS_DEFAULTS["hidden_size"])
+    assert coexp.exists(), "co-expression graph was not rebuilt for this run"
+
+    # train without GEARS's own test analysis: hide the test loader during training
+    test_loader = model.dataloader.pop("test_loader")
+    t_train = time.time()
+    model.train(epochs=epochs, lr=GEARS_DEFAULTS["lr"])
+    train_s = time.time() - t_train
+    model.dataloader["test_loader"] = test_loader
+
+    # test predictions: mean over the cells of each perturbation
+    res = evaluate(test_loader, model.best_model, False, device)
+    conds = sorted(set(res["pert_cat"]))
+    idx = {c: np.where(res["pert_cat"] == c)[0] for c in conds}
+    adata = pert_data.adata
+    X = adata.X
+    ctrl_mean = np.asarray(X[(adata.obs["condition"] == CTRL).values].mean(axis=0)).ravel()
+    np.savez_compressed(
+        run_dir / "predictions.npz",
+        conditions=np.asarray(conds, dtype=str),
+        pred_mean=np.stack([res["pred"][idx[c]].mean(0) for c in conds]).astype(np.float32),
+        truth_mean=np.stack([res["truth"][idx[c]].mean(0) for c in conds]).astype(np.float32),
+        n_cells=np.array([len(idx[c]) for c in conds]),
+        ctrl_mean=ctrl_mean.astype(np.float32),
+        gene_ids=np.asarray(adata.var_names, dtype=str), gene_names=np.asarray(adata.var["gene_name"], dtype=str),
+    )
+    torch.save(model.best_model.state_dict(), run_dir / "model.pt")
+
+    meta = {
+        "run_id": rid, "seed": seed, "frac": frac, "epochs": epochs, **{k: v for k, v in GEARS_DEFAULTS.items() if k != "epochs"},
+        "n_train_labels": len(set2conditions["train"]) - 1, "n_val_labels": len(set2conditions["val"]),
+        "n_test_labels": len(set2conditions["test"]),
+        "test_groups": difficulty_groups(split, "test"),
+        "device": device,
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "train_seconds": round(train_s), "total_seconds": round(time.time() - t0),
+        "peak_ram_gb": round(peak_ram_gb(), 1),
+        "torch": torch.__version__, "code_commit": os.environ.get("VC_CODE_COMMIT"),
+        "done": True,
+    }
+    meta_path.write_text(json.dumps(meta, indent=1))
+    print(f"[{rid}] done in {meta['total_seconds']} s (training {meta['train_seconds']} s), peak RAM {meta['peak_ram_gb']} GB")
+    return meta
