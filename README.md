@@ -18,8 +18,8 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 |---|---|---|---|
 | 1–2 | Data loading + exploratory data analysis | [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb), [results/eda/](results/eda/) | ✅ done |
 | 3 | Split by perturbation + leakage checks | [notebooks/02_split.ipynb](notebooks/02_split.ipynb), [results/splits/](results/splits/) | ✅ done |
-| 4 | Baselines (no change, perturbed mean, matching mean, additive) | – | ⬜ next |
-| 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb) | 🟡 code ready, runs pending |
+| 4 | Baselines (no change, perturbed mean, matching mean, additive) | [notebooks/04_baselines.ipynb](notebooks/04_baselines.ipynb) | ✅ |
+| 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb) | 🟡 code ready, runs next |
 | 6 | Evaluation + scaling experiment | – | ⬜ |
 
 ## Data

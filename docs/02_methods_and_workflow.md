@@ -22,8 +22,8 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [01_development.md](01_development.md) Step 0 |
 | 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
-| 4 | Baselines (before GEARS) | First results table | ⬜ | §6 |
-| 5 | GEARS training (3 seeds) | Models + predictions, training times | ⬜ | §5 |
+| 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
+| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 code ready, runs after Step 4 | §5 |
 | 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
 | 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
 
@@ -112,6 +112,7 @@ All metrics are computed on **Δ, never on raw expression**.
   - *Why perturbations and not cells:* our question is about generalisation to unseen perturbations, so the number of perturbations seen is the variable that matters. Keeping cells per perturbation fixed avoids mixing the two effects (supervisor's feedback).
 - **Validation and test stay identical** in every run. 3 seeds per subset.
 - **Difficulty groups are recomputed for each subset.** Removing training perturbations can turn a "0 unseen" test pair into a "1 unseen" one. We report how many test perturbations fall in each group for each subset, and we compare results within the same group.
+- ⚠️ *Found in Step 4:* with this sampling the 0-unseen group shrinks to 0–3 pairs at 25 % (Development, Step 4). Subsampling method to be confirmed by the team before the 50 % / 25 % GEARS runs.
 
 ## 9. Limitations (for the report)
 Kept in one place only: [01_development.md](01_development.md), Report notes 2026-11-29, with suggested report wording.

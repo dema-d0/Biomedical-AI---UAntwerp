@@ -13,7 +13,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 
 | # | What | Blocks | Where to check | Where to write |
 |---|---|---|---|---|
-| – | none open | | | |
+| B3 | **Scaling subsampling:** with the agreed sampling (by perturbation) the 0-unseen test group shrinks to 0–3 pairs at 25 %. Keep it (a), sample genes (b), or keep all singles and subsample pairs (c)? | GEARS **scaling** runs (50 %, 25 %): they use these subsets and would have to be redone. The 100 % runs are not blocked. | Step 4 *Finding* in [01_development.md](01_development.md); `results/baselines/test_groups_per_subset.csv` | ☐ in Step 4 *Checks* + Human Feedback "about Step 4" |
 
 ## 🟡 Before the report
 
@@ -28,6 +28,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 | R8  | **Independent check of the EDA numbers:** the check cell at the end of `01_eda.ipynb` gave all 8 values equal to `summary.csv` (Δ KLF1 = 0.905 = `crispra_check.csv`). Write it down, and say where it ran (local or Colab). | `notebooks/01_eda.ipynb`, last cell                                                       | Human Feedback "2026-11-27 – about Steps 1–2" (*Summary results*) or a new 2026-12-01 entry |
 | R9  | **GEARS run code:** read `train_one_run` (co-expression graph rebuilt from each run's training cells, cache file unique per run, seeds fixed, no pretrained weights) and the three fixes (cache, RAM, pandas/scipy). | `src/virtual_cells/gears_run.py`; Step 5 in [01_development.md](01_development.md) | ☐ in Step 5 *Checks* + Human Feedback "about Step 5" |
 | R10 | **Run log:** after the runs, copy the status table (notebook `03_gears` §4: time, RAM, GPU per run) and note who ran what. | `notebooks/03_gears.ipynb` §4 | Human Feedback "about Step 5" |
+| R11 | **Baselines and metrics:** read `predict_baselines` and `perturbation_metrics`, run `pytest`, check one additive prediction by hand, confirm the 3 metric assumptions (strong = top-20 by rank; Δ = 0 counts as wrong sign; Jaccard 0 for no change). | `src/virtual_cells/baselines.py`, `metrics.py`; Step 4 in [01_development.md](01_development.md) | ☐ in Step 4 *Checks* + Human Feedback "about Step 4" |
 
 ## Done
 - 2026-12-01 – Steps 1–2 checks (preprocessing, labels, controls, DE genes, `summary.csv`), ticked in [01_development.md](01_development.md).

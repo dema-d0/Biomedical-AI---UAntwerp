@@ -193,14 +193,54 @@ The tests show that each check fails on a split built to break it.
 - ☐ for one seed, open `split_seed1.json` and check by hand 2–3 test pairs: are their genes in `train`? Does the group match?
 - ☐ the table above against `results/splits/summary.csv`.
 
-## Step 4 – Baselines
-- No change, perturbed mean, matching mean, additive. Δ is computed on pooled labels: `compute_delta(adata, condition_key="condition_pooled")`.
-- ☐ Check that the baselines use training perturbations only.
+## Step 4 – Baselines (done 2026-12-01, agent; team check pending)
+**What.** [notebooks/04_baselines.ipynb](../notebooks/04_baselines.ipynb) predicts Δ for every test perturbation with the four baselines and scores them with the metrics GEARS will get. It covers every run: 3 seeds × 100 / 50 / 25 % of the training perturbations. Code: `src/virtual_cells/baselines.py`, `src/virtual_cells/metrics.py`, tests in `tests/test_baselines_metrics.py`. Outputs: `results/baselines/` (`summary_main.csv` = first results table). Runs in ~10 s.
+
+**How.**
+- Δ on pooled labels, for the 230 perturbations of the split (`compute_delta`).
+- The baselines receive only the Δ of the training perturbations of that run; `predict_baselines` asserts that no test perturbation is among them.
+- Perturbed mean = mean Δ over the training perturbations, each weighted equally (singles and pairs together).
+- The metrics module is the one Step 6 will use for GEARS, so both are scored by the same code.
+
+**Assumptions (agent, to confirm):**
+- *Strong genes* = the 20 genes with the best Wilcoxon rank, even when fewer than 20 are significant (5 perturbations).
+- *% correct sign:* a predicted Δ of exactly 0 counts as wrong (so "no change" gets 0 %).
+- *Jaccard:* 0 for "no change" (no top-20 exists); Pearson is undefined (NaN) for "no change", because it predicts a constant.
+
+**Results (100 %, mean ± s.d. over seeds; strong genes):**
+
+| Group | Baseline | MSE | Pearson | % sign top-20 | Jaccard |
+|---|---|---|---|---|---|
+| 0 unseen | perturbed mean | 0.57 ± 0.21 | 0.67 | 88 % | 0.17 |
+| 0 unseen | additive | **0.057 ± 0.012** | **0.98** | 100 % | 0.48 |
+| 1 unseen | perturbed mean | 0.51 ± 0.04 | 0.68 | 84 % | 0.16 |
+| 2 unseen | perturbed mean | 0.52 ± 0.12 | 0.70 | 81 % | 0.18 |
+| single unseen | perturbed mean | 0.24 ± 0.06 | 0.55 | 79 % | 0.16 |
+
+- **Additive is very strong on the 0-unseen pairs** (Pearson 0.98 on the strong genes): most double perturbations here are close to the sum of the two singles. Matching mean has the same Pearson (Pearson ignores scale) but a 3× larger MSE, so pairs add up, they do not average.
+- **Perturbed mean** already reaches Pearson 0.5–0.6 on all genes: systematic variation (EDA §2C) is large. GEARS must beat it to show perturbation-specific learning.
+
+**Finding: the scaling subsets empty the 0-unseen group.** Removing training perturbations also removes singles, so test pairs move from "0 unseen" to "1/2 unseen" (`results/baselines/test_groups_per_subset.csv`):
+
+| Seed | 0 unseen at 100 / 50 / 25 % | 2 unseen at 100 / 50 / 25 % |
+|---|---|---|
+| 1 | 15 / 7 / 3 | 12 / 40 / 54 |
+| 2 | 15 / 3 / 0 | 14 / 41 / 61 |
+| 3 | 9 / 3 / 3 | 13 / 34 / 55 |
+
+This follows the agreed design (sample perturbations, recompute the groups), but it means the scaling experiment cannot compare the 0-unseen group across fractions. Options: (a) keep it and report it; (b) sample genes instead of perturbations (a gene's single and its pairs go in or out together); (c) always keep the singles and subsample only the pairs. (b) and (c) change the scaling subsets, so the GEARS scaling runs (50 % and 25 %) must wait for this decision. The main runs (100 %) are not affected.
+
+**Checks for the team:**
+- ☐ the baselines use training perturbations only (`predict_baselines`, and its test);
+- ☐ compute one number by hand: e.g. the additive prediction of one 0-unseen pair = Δ_A + Δ_B from `delta`;
+- ☐ the metric definitions in `metrics.py` match §7 of the methods (and the assumptions above);
+- ☐ decide the scaling subsampling (a / b / c above).
 
 ## Step 5 – GEARS training (code ready 2026-12-01; runs pending)
 **What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
 - **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
 - **Restart:** a finished run is skipped, so an interrupted session can be restarted.
+- **Who runs what** (team decision, 2026-12-01; free Colab T4, in parallel): Marco seed 1 × 100/50/25 % (starts first, because the first load builds `cell_graphs.pkl` on Drive); Sebastián seed 2 × 100/25 %; Inas seed 3 × 100/25 %; Younes seeds 2 and 3 × 50 %. Instructions for the team: guide in the shared Drive folder.
 
 **How a run works:**
 - **Split:** GEARS's `custom` split, loaded from our `results/splits/split_seed*.json`.
@@ -278,6 +318,9 @@ We reorganised the documents that support the implementation in perspective of t
 - the **methods and workflow** file explains the techical state of the project
 
 ### 2026-12-01 – about Step 3 (split and leakage checks)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-12-01 – about Step 4 (baselines and metrics)
 _TO BE FILLED BY THE TEAM_
 
 ### 2026-12-01 – about Step 5 (GEARS: plan, code and runs)
@@ -364,6 +407,12 @@ Material for the report, in date order. Each note says which report section it i
 - We use GEARS's `simulation` split (cell-gears 0.1.2 defaults), seeds 1–3, by perturbation; ~100 test perturbations per seed (sizes per group: Development, Step 3).
 - The difficulty groups are recomputed from the final training set. GEARS's own labels misplace 3–19 test perturbations per seed, because GEARS assigns the groups before carving the validation set out of the training genes. Worth a sentence in Methods, and in Discussion when comparing with the GEARS paper, whose groups were built the same way.
 - The groups are small (9–15 perturbations with 0 unseen, 12–14 with 2 unseen), so report mean ± s.d. over seeds and the number of perturbations per group.
+
+## 2026-12-01 – Baselines (Methods, Results)
+- Four baselines on Δ, trained on the training perturbations only: no change, perturbed mean, matching mean, additive. Same metric code for baselines and GEARS.
+- First results (100 %, strong genes): additive Pearson 0.98 / MSE 0.057 on the 0-unseen pairs; perturbed mean Pearson 0.55–0.70 / MSE 0.24–0.57 on the other groups. Full table: `results/baselines/summary_main.csv`.
+- Suggested sentence: *"On double perturbations whose single perturbations were both seen in training, the additive baseline already explains most of the response (Pearson 0.98 on the top-20 DE genes), so this group mainly tests whether GEARS captures non-additive interactions."*
+- Scaling: with 25 % of the training perturbations, the 0-unseen group has 0–3 test pairs (see Development, Step 4). Whatever the team decides, the report must give the group sizes per subset.
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.
