@@ -1,0 +1,4 @@
+seed,train_labels,train_perturbations,train_cells,val_labels,val_perturbations,val_cells,test_labels,test_perturbations,test_cells,test_pair_0_unseen,test_pair_1_unseen,test_pair_2_unseen,test_single_unseen,test_group_differs_from_gears
+1,138,107,49849,31,26,10754,107,97,28754,15,44,12,26,7
+2,139,105,51035,20,19,4050,117,106,34272,15,51,14,26,3
+3,132,100,48115,35,30,10972,109,100,30270,9,52,13,26,19
