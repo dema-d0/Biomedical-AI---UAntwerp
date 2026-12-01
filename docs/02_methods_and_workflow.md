@@ -23,7 +23,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
 | 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
-| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 code ready, runs after Step 4 | §5 |
+| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 main runs (100 %) started 2026-12-01; scaling runs wait for decision B3 | §5 |
 | 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
 | 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
 

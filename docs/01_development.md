@@ -220,7 +220,8 @@ The tests show that each check fails on a split built to break it.
 - **Additive is very strong on the 0-unseen pairs** (Pearson 0.98 on the strong genes): most double perturbations here are close to the sum of the two singles. Matching mean has the same Pearson (Pearson ignores scale) but a 3× larger MSE, so pairs add up, they do not average.
 - **Perturbed mean** already reaches Pearson 0.5–0.6 on all genes: systematic variation (EDA §2C) is large. GEARS must beat it to show perturbation-specific learning.
 
-**Finding: the scaling subsets empty the 0-unseen group.** Removing training perturbations also removes singles, so test pairs move from "0 unseen" to "1/2 unseen" (`results/baselines/test_groups_per_subset.csv`):
+### **Finding: the scaling subsets empty the 0-unseen group.** 
+Removing training perturbations also removes singles, so test pairs move from "0 unseen" to "1/2 unseen" (`results/baselines/test_groups_per_subset.csv`):
 
 | Seed | 0 unseen at 100 / 50 / 25 % | 2 unseen at 100 / 50 / 25 % |
 |---|---|---|
@@ -228,7 +229,23 @@ The tests show that each check fails on a split built to break it.
 | 2 | 15 / 3 / 0 | 14 / 41 / 61 |
 | 3 | 9 / 3 / 3 | 13 / 34 / 55 |
 
-This follows the agreed design (sample perturbations, recompute the groups), but it means the scaling experiment cannot compare the 0-unseen group across fractions. Options: (a) keep it and report it; (b) sample genes instead of perturbations (a gene's single and its pairs go in or out together); (c) always keep the singles and subsample only the pairs. (b) and (c) change the scaling subsets, so the GEARS scaling runs (50 % and 25 %) must wait for this decision. The main runs (100 %) are not affected.
+This follows the agreed design (sample perturbations, recompute the groups), but it means the scaling experiment cannot compare the 0-unseen group across fractions.
+
+**Why it happens.** A test pair A+B is "0 unseen" only if both A and B are perturbed alone somewhere in training. Sampling training perturbations at random removes singles too, so pairs drift to "1 unseen" and "2 unseen". The 2-unseen group grows from 12–14 to 54–61 while 0-unseen empties. So between 100 % and 25 % two things change at once — how much data the model saw, and which group each test pair is in — and the two effects cannot be separated.
+
+### **The three options:**
+
+| | What it does | Effect on the groups | Cost |
+|---|---|---|---|
+| (a) keep as is | sample training perturbations at random | 0-unseen: 15 → 0–3 pairs; empty for seed 2 at 25 % | the scaling curve cannot be read for 0-unseen (no group, or 3 pairs = noise) |
+| (b) sample genes | a gene's single **and** its pairs go in or out together | still shifting: removing a gene still moves its pairs to 1/2-unseen | conceptually clean but does not fix the problem |
+| (c) keep all singles, subsample only the pairs | the training singles (68 per seed) stay at every fraction; only the training pairs (32–39 per seed) are reduced | groups stay **stable** across 100/50/25 % | the varied quantity is "how many combinations", not "how many genes" — a narrower claim; at 25 % training still has ~77 of 107 perturbations (68 singles + ~9 pairs), so the fractions refer to pairs only |
+
+**Suggested answer: (c).**
+- It keeps the four difficulty groups comparable across fractions, so the only thing that changes is the amount of training data — the variable the research question is about. Validation and test stay fixed as before.
+- (a) does not answer the question for the 0-unseen group: with 0–3 pairs there is nothing to plot. (b) has the same drift as (a).
+- Honest cost, to state in the report: *"we subsample combinatorial perturbations only, keeping all single perturbations in training, so that test difficulty groups remain comparable across data fractions."* The experiment then measures generalisation as a function of the number of **combinations** seen, not of the number of perturbed genes seen.
+- Practical note: (b) and (c) change `scaling_subset`, so the GEARS scaling runs (50 % and 25 %) must wait for this decision. The main runs (100 %) are not affected and can start first.
 
 **Checks for the team:**
 - ☐ the baselines use training perturbations only (`predict_baselines`, and its test);
@@ -240,7 +257,7 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 **What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
 - **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
 - **Restart:** a finished run is skipped, so an interrupted session can be restarted.
-- **Who runs what** (team decision, 2026-12-01; free Colab T4, in parallel): Marco seed 1 × 100/50/25 % (starts first, because the first load builds `cell_graphs.pkl` on Drive); Sebastián seed 2 × 100/25 %; Inas seed 3 × 100/25 %; Younes seeds 2 and 3 × 50 %. Instructions for the team: guide in the shared Drive folder.
+- **Who runs what** (updated 2026-12-01): Marco runs the 3 main runs (seeds 1–3 × 100 %) first; they do not depend on the scaling decision. The 50 % and 25 % runs wait for decision B3 (Step 4) and are shared among the team afterwards. Instructions for the team: guide in the shared Drive folder.
 
 **How a run works:**
 - **Split:** GEARS's `custom` split, loaded from our `results/splits/split_seed*.json`.
