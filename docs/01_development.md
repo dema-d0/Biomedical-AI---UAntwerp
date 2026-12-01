@@ -278,6 +278,9 @@ This follows the agreed design (sample perturbations, recompute the groups), but
   - After every epoch `GEARS.train()` scores the model on the **whole training set** (~50,000 cells × 5,045 genes, kept in Python lists): ~4 GB on top of the ~9.5 GB of data. Epoch 1 fit; epoch 2 crashed the 12.7 GB runtime. The local smoke test did not catch it because its training set was tiny.
   - Fix: during training, that per-epoch *training* score uses 100 random batches (3,200 cells). It is only printed; model selection uses the **validation** score, which is unchanged. The training itself is unchanged too (the shuffled loader draws the same random numbers either way).
   - Same risk for the final test predictions (~25,000 cells): they are now summed per perturbation batch by batch (`mean_predictions`), checked against GEARS's `evaluate` on the smoke test.
+- **RAM crash on Colab, second cause (2026-12-02): the co-expression graph.**
+  - GEARS builds it inside `model_initialize`, while the 8.4 GB of cell graphs are in memory, and the build needs ~3.2 GB more (measured with the seed-1 split: peak 11.6 GB, over Colab's limit with its own overhead).
+  - Fix: the notebook builds it **before** loading the cell graphs (`build_coexpression`), with GEARS's own function, the same inputs and the same file name; GEARS then reads the file. Checked locally: the file is identical to the one GEARS builds itself (6,364 edges), GEARS does not touch it, and the peak drops to 4.1 GB at build time and 9.5 GB later. A file is reused only if it was built in the same session; otherwise it is deleted and rebuilt, as before.
 - **pandas/scipy compatibility.** GEARS indexes a sparse matrix with a pandas Series, which current scipy rejects. A two-line patch gives the Series a `nonzero` method; the result is unchanged.
 - **Determinism.** GEARS does not set seeds, so we set them. GPU kernels can still give tiny run-to-run differences.
 

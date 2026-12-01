@@ -166,6 +166,46 @@ def mean_predictions(loader, model, device):
     return conds, pred, truth, n
 
 
+_PREBUILT: set[Path] = set()   # co-expression files built in this session by build_coexpression
+
+
+def coexpression_path(data_dir, seed: int, rid: str) -> Path:
+    """Where GEARS caches the co-expression graph of a run (its own naming, made unique by ``rid``)."""
+    return Path(data_dir) / "norman" / f"custom_{seed}_{rid}_0.4_20_co_expression_network.csv"
+
+
+def build_coexpression(data_dir, splits_dir, seed: int, frac: float = 1.0) -> Path:
+    """Build a run's co-expression graph **before** ``load_pert_data``, to save RAM.
+
+    Inside ``GEARS.model_initialize`` the graph is built while the 8.4 GB of cell graphs
+    are in memory, and the build needs ~3.2 GB more (peak 11.6 GB with the seed-1
+    split): too much for a free Colab runtime. Here we call GEARS's own function
+    (``gears.utils.get_coexpression_network_from_train``) with the same inputs:
+    the expression matrix of the same file, this run's ``set2conditions``, threshold
+    0.4, k = 20 (GEARS defaults), and the same file name. GEARS then finds the file
+    and reads it instead of building it. The graph uses only the training cells of
+    this run (training singles + control), as in GEARS.
+    """
+    import scanpy as sc
+    from gears.utils import get_coexpression_network_from_train
+
+    rid = run_id(seed, frac)
+    split = load_split(splits_dir, seed, frac)
+    set2conditions = {s: sorted(c for c, v in split.items() if v == s) for s in ("train", "val", "test")}
+    path = coexpression_path(data_dir, seed, rid)
+    path.unlink(missing_ok=True)
+    adata = sc.read_h5ad(Path(data_dir) / "norman" / "perturb_processed.h5ad")
+    adata.layers.clear()
+    get_coexpression_network_from_train(adata, 0.4, 20, str(data_dir), "norman", "custom",
+                                        seed, rid, set2conditions)
+    del adata
+    gc.collect()
+    assert path.exists()
+    _PREBUILT.add(path)
+    print(f"[{rid}] co-expression graph built from this run's training cells -> {path.name}")
+    return path
+
+
 def peak_ram_gb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2  # Linux: kB
 
@@ -200,8 +240,10 @@ def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
     pert_data.prepare_split(split="custom", split_dict_path=str(run_dir / "split.pkl"))
     # make GEARS's co-expression cache file unique to this run, and rebuild it
     pert_data.seed, pert_data.train_gene_set_size, pert_data.subgroup = seed, rid, None
-    coexp = Path(pert_data.data_path) / pert_data.dataset_name / f"custom_{seed}_{rid}_0.4_20_co_expression_network.csv"
-    coexp.unlink(missing_ok=True)
+    coexp = coexpression_path(pert_data.data_path, seed, rid)
+    prebuilt = coexp in _PREBUILT          # built in this session by build_coexpression
+    if not prebuilt:
+        coexp.unlink(missing_ok=True)      # never reuse a file from another session
 
     set_seeds(seed)
     pert_data.get_dataloader(batch_size=GEARS_DEFAULTS["batch_size"], test_batch_size=GEARS_DEFAULTS["test_batch_size"])
@@ -242,7 +284,7 @@ def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
         "device": device,
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "train_seconds": round(train_s), "total_seconds": round(time.time() - t0),
-        "peak_ram_gb": round(peak_ram_gb(), 1),
+        "peak_ram_gb": round(peak_ram_gb(), 1), "coexpression_prebuilt": prebuilt,
         "torch": torch.__version__, "code_commit": os.environ.get("VC_CODE_COMMIT"),
         "done": True,
     }
