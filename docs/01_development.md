@@ -1,0 +1,296 @@
+# Development log and report notes
+
+This file is the record of the project. It has three parts:
+1. **Development**: one section per workflow step. Each says what was done, the critical assumptions and the decisions.
+2. **Human Feedback**: the team's validation of the agent's work, in date order.
+3. **Report notes**: facts, decisions and limitations to use in the report, in date order.
+
+The method itself is in [02_methods_and_workflow.md](02_methods_and_workflow.md). The notebooks explain their own figures and tables.
+
+### How we used the agent
+- **Tool:** Claude Code (model: Opus), working in our local copy of the repository.
+- **Instructions:** a `CLAUDE.md` file that we wrote from our project notes and the supervisor's feedback. It contains the fixed design decisions, the leakage rules and the workflow order. It also tells the agent three things:
+  - never push to GitHub;
+  - write down what it did in every session;
+  - flag every change that affects the science for a human check.
+- **Division of work:**
+  - the agent wrote the code, tests and notebooks, read the GEARS code and the papers, ran the analyses and drafted these notes;
+  - the team took every scientific decision, checked the results, and did all commits and pushes.
+
+---
+
+# Development
+
+## Step 0 – EDA plan (2026-11-17 → 2026-11-23)
+**What.** The agent wrote a plan for the EDA notebook, in planning mode and without code. It also listed every assumption it could not check yet (15, see the table in Steps 1–2).
+
+**Scope rule.** The split did not exist yet when the EDA ran, so we fixed this rule:
+- The EDA describes the full dataset.
+- Nothing it shows may set a model, gene or hyperparameter choice.
+- A filter is allowed only if it is a rule fixed in advance, applied to all perturbations in the same way, and written down.
+- Quantities that later become baselines (e.g. the mean Δ) are computed in the EDA only to describe the data.
+
+**Planned content:**
+- loading and structure;
+- perturbation structure (labels, cells per perturbation, pairs with both singles);
+- light cell QC;
+- effects: Δ, DE genes, PCA/UMAP, a CRISPRa check, systematic variation;
+- a summary table;
+- a final list of decisions for the team.
+
+**Decisions:**
+
+| Decision | By |
+|---|---|
+| Docs live inside the repository | team, when the agent asked |
+| EDA on the full dataset, descriptive only (scope rule above) | team, when the agent asked |
+| Use our own Wilcoxon DE lists if the GEARS lists turn out to use another test | team, on the agent's proposal |
+
+## Steps 1–2 – Data loading and EDA (2026-11-27 → 2026-11-30)
+**What.** The agent wrote and ran the following. The notebook runs top to bottom on CPU in ~4 min with ~4 GB RAM.
+
+| Output | Content |
+|---|---|
+| [notebooks/01_eda.ipynb](../notebooks/01_eda.ipynb) | the EDA notebook |
+| `src/virtual_cells/data.py` | label parsing, `canonical_condition`, Δ, data download, GEARS's GO filter |
+| `src/virtual_cells/de.py` | Wilcoxon DE genes |
+| `tests/` | 23 tests |
+| [results/eda/](../results/eda/) | 9 figures, `summary.csv` and 4 other tables |
+
+To check the assumptions, it read the installed GEARS code and the authors' preprocessing notebook (`GEARS_misc/data/preprocessing/Norman19.ipynb`).
+
+**Assumptions from the plan, and what we found:**
+
+| # | Assumption | Result |
+|---|---|---|
+| 1 | `cell-gears` installs with `torch_geometric` | No. `torch_geometric` must be installed explicitly. The Colab GPU install is still to test (Step 5). |
+| 2 | The Dataverse download link works | Yes (161 MB zip). |
+| 3 | ~90k cells × ~5k genes, log-normalised, sparse | Yes: 91,205 × 5,045, per-cell normalisation + log1p, raw counts in `layers`. |
+| 4 | `obs` has the expected columns | Yes, but `cell_type` = `A549`. This label is wrong; the cells are K562 (see Report notes). |
+| 5 | Labels are `ctrl`, `A+ctrl`, `A+B` | Also `ctrl+A`. 47 genes appear under both `A+ctrl` and `ctrl+A`. |
+| 6 | `uns` holds the GEARS DE lists | Yes, indexed by `condition_name`. |
+| 7 | The GEARS DE lists use a t-test | Yes (scanpy default). GEARS also uses them to pick its best epoch. |
+| 8 | The 5k genes were selected on all cells | Yes: HVG on all cells, test cells included. This is a limitation. |
+| 9 | Perturbed genes are in `var` | All 105. |
+| 10 | No `MT-` genes | There are 12; mitochondrial QC is not meaningful on 5k genes. |
+| 11 | `A+B` and `B+A` are not both present | Correct (but see #5 for singles). |
+| 12 | GEARS default hyperparameters | Read from the code; listed in methods §5. |
+| 13 | The `simulation` split gives the 0/1/2-unseen groups | Not checked yet (Step 3). |
+| 14 | Everything fits in Colab RAM | The EDA does (peak 3.7 GB). `PertData.load` needs ~10.5 GB, which is a risk for Step 5. |
+| 15 | Wilcoxon on ~280 groups runs in reasonable time | ~3 min, cached on disk. |
+
+The code also confirms that GEARS builds the co-expression graph from training cells only (control + training singles).
+
+**Decisions** (all by the team; the reasons are in Report notes 2026-11-27 and 2026-11-29):
+1. No minimum-cells filter.
+2. DE genes from our Wilcoxon test for all metrics, with a fixed top-20 rule.
+3. `A+ctrl` and `ctrl+A` are one perturbation. They go in the same split, and their cells are pooled for Δ and DE genes, so the DE genes were recomputed on pooled labels.
+4. The 7 CRISPRa exceptions are kept and listed.
+5. The HVG selection and the wrong cell label are reported as limitations.
+6. The EDA reads the `.h5ad` file directly instead of `PertData.load`, because of RAM. The GO filter is reproduced in our code.
+
+**Technical problems and fixes:**
+- scanpy's `neighbors` crashes with scipy ≥ 1.16, so the UMAP is computed with `umap-learn`.
+- `PertData.load` RAM, see #14.
+
+**Agent errors** (all caught before any result was used):
+- **Sanity check:** the first run of the pooled-DE sanity check failed because of a bug in the check itself (the label `ctrl+SLC38A2` was renamed). The check was fixed; the DE computation did not change.
+- **Explanation:** the agent first wrote that the HVG leak "may inflate" scores, then corrected it to "direction uncertain" when we asked it to explain.
+- **Count:** the agent wrote "284 conditions"; the right number is 283 perturbation labels.
+
+**Checks for the team:**
+- ☐ preprocessing (log1p, HVG);
+- ☐ label parsing and pooling (`canonical_condition` and its tests);
+- ☐ control cells and the CRISPRa check;
+- ☐ DE genes (`wilcoxon_de`, the sanity check prints "passed: 189");
+- ☐ `summary.csv` against the check cell at the end of the notebook, or the snippet below.
+
+<details><summary>Independent check of <code>summary.csv</code> (uses only scanpy/pandas, not our code)</summary>
+
+```python
+import numpy as np, pandas as pd, scanpy as sc
+PATH = "…/data/norman/perturb_processed.h5ad"
+a = sc.read_h5ad(PATH)
+print("1 shape:", a.shape)                                                   # (91205, 5045)
+print("2 sparsity:", round(1 - a.X.nnz / (a.shape[0] * a.shape[1]), 4))      # 0.9189
+vc = a.obs["condition"].astype(str).value_counts()
+print("3 ctrl cells:", vc["ctrl"])                                           # 7353
+p = vc.drop("ctrl")
+single = p[p.index.str.contains("ctrl")]; pair = p[~p.index.str.contains("ctrl")]
+print("4 single labels / pairs:", len(single), len(pair))                    # 152 131
+print("5 median cells single/pair:", single.median(), pair.median(),
+      "| min:", p.min(), "| <50:", (p < 50).sum(), "| <100:", (p < 100).sum())  # 287.5 257 | 49 | 1 | 17
+genes = {g for lab in p.index for g in lab.split("+") if g != "ctrl"}
+print("6 distinct perturbed genes:", len(genes))                             # 105
+both = {lab.split("+")[0] for lab in single.index if lab.endswith("+ctrl") and f"ctrl+{lab.split('+')[0]}" in single.index}
+print("7 genes in both orders:", len(both))                                  # 47
+g = (a.var["gene_name"] == "KLF1").values
+m = lambda lab: a[a.obs["condition"] == lab][:, g].X.mean()
+print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  # > 0
+```
+</details>
+
+## Supporting work – docs, environment, README, Colab (2026-11-29 → 2026-12-01)
+- **Docs:** reorganised twice. The final version is this folder (3 files). The older files stay in git history.
+- **Local environment:**
+  - `.venv/` in the repository (Python 3.11, ignored by git), registered as a Jupyter kernel;
+  - a `data` link to the data folder outside the repository.
+  - Agent error: it first built the environment in a temporary folder, which was deleted at reboot.
+- **README:** run instructions (Colab and local), data sources, tests, layout.
+- **Colab:** the first cell failed with `No module named 'virtual_cells'`.
+  - Cause: the repository is private, so the silent `git clone` failed. The notebook then created an empty folder with the same name, so later runs skipped the clone.
+  - Fix: the cell clones with a token from the Colab secret `GITHUB_TOKEN`, removes a leftover folder, stops with a clear error if the clone fails, and prints the code commit.
+  - ☐ A successful Colab run after the fix is still to be confirmed.
+- **Session log:** the agent re-added a session entry that the team had deleted on purpose, then removed it again.
+
+## Step 3 – Split and leakage checks (next)
+- GEARS `prepare_split(split='simulation', seed=…)`, by perturbation.
+- Open assumptions:
+  - how the split treats `A+ctrl` vs `ctrl+A`. Both must land in the same split; we check this on gene sets;
+  - whether it gives the 0/1/2-unseen groups (#13).
+- Checks for the team:
+  - ☐ no perturbation, gene set or cell in two splits;
+  - ☐ the 0/1/2-unseen groups recomputed by us from the training set.
+
+## Step 4 – Baselines
+- No change, perturbed mean, matching mean, additive. Δ is computed on pooled labels: `compute_delta(adata, condition_key="condition_pooled")`.
+- ☐ Check that the baselines use training perturbations only.
+
+## Step 5 – GEARS training
+- Open issues:
+  - `PertData.load` RAM on Colab (~10.5 GB);
+  - installing torch, `torch_geometric` and `cell-gears` on the Colab GPU;
+  - the time per run.
+- ☐ Check that the co-expression graph uses training data only, and that no pretrained weights are used.
+
+## Step 6 – Evaluation and scaling
+- ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists.
+- ☐ Scaling: the test set is fixed, the subsets are nested, and the groups are recomputed for each subset.
+
+---
+
+# Human Feedback
+The team's own words, in date order (copied from the session log). Each entry says which part it is about.
+
+### 2026-11-23 – about Step 0 (EDA plan)
+We have given the agent a claude.md file based on the project notes made until that moment (presentation material, notes about GEARS, critical assumptions and such).
+We checked the plan for the EDA made by the agent, looking for mistakes or misunderstandings.
+The scope rule for the EDA being on the whole dataset it's ok, not causing data leakage in any way since nothing it shows drives a decision of the model.
+We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE genes, to be verified during the EDA by the agent, which looks for it in the GEARS code. → Checked on 2026-11-27: GEARS uses a t-test for its own DE lists; we keep the Wilcoxon test for our metrics (see the 2026-11-27 Human validation).
+
+### 2026-11-27 – about Steps 1–2 (EDA results and decisions)
+We checked the results from the EDA made by the agent.
+- **Summary results:** we checked the summary results of the EDA (`results/eda/summary.csv` and figures) and reviewed their correctness, which is OK for the current state of the work.
+- **Cell line:** the file labels the cells as A549. We checked the marker-gene evidence added by the agent (red-blood-cell markers HBZ, HBG2, GYPA, GYPB in > 93 % of control cells, lung markers absent) and agree that the cells are K562. Decision: mention the wrong label in the report as a data-quality issue.
+- **Minimum cells:** we decided not to filter perturbations measured on few cells, because the minimum is 49 cells, which we think is a reasonable amount (filters are usually applied at 5–10 cells). It is also the choice made in the GEARS paper. Decided before seeing any result.
+- **DE genes:** the agent found in the GEARS code that GEARS computes its DE lists with a t-test (this answers the check left open on 2026-11-23). We keep our Wilcoxon lists for all metrics; they share about 80 % of the top-20 genes with GEARS's lists. 12 perturbations have fewer than 20 significant DE genes because their effect is weak; for those, the top-20 also contains genes that don't really change, and the "weak" group is empty. Decision: keep the fixed top-20 rule and mention these 12 perturbations in the report. [agent note: after pooling it is 5, see 2026-11-29]
+- **Gene selection (HVG):** the GEARS authors kept only 5,045 genes as "highly variable genes", and this selection was made using all the cells, including cells of perturbations that will later be in the test set. So if a gene changes a lot only when a test perturbation is applied, it is more likely to be on the list. We can't fix it, because the GEARS file no longer contains the other ~25,000 genes, and we can't measure its effect either. It affects all methods equally, so it doesn't touch the comparison between GEARS and the baselines, which is our research question. Decision: state it in the Limitations of the report (telling the supervisor is optional).
+- **Double labels:** we decided to treat `A+ctrl` and `ctrl+A` as the same perturbation, since it is the same experiment (Δ correlation 0.93) → both labels will always go into the same split, and their cells will be pooled when computing Δ and the DE genes.
+- **CRISPRa exceptions:** the target gene went up in 98.3 % of cases. We checked the 7 exceptions and decided to keep them and list them in the report, since after a closer analysis:
+  - ZBTB25 accounts for 3 of the 7. It fails in every condition it appears in, with Δ ≈ 0: its activation most likely didn't work (probably a weak guide). It is still a valid test case (the right prediction is "almost no change").
+  - CKS1B is the only clear decrease (−0.19).
+  - CELF2, C3orf72 and PLK4 are essentially zero (|Δ| < 0.035), which is just noise.
+
+### 2026-11-29 – about Steps 1–2 (pooled labels, DE genes recomputed)
+Perturbation pooling: It's to be noted that after pooling A+ctrl and ctrl+A, the merged perturbations now have more cells, so the test finds more DE genes.
+After pooling, only 5 perturbations (instead of the pre-pooling 12) have fewer than 20 DE genes (PLK4,KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). Those 5 are the ones the metrics and the report use. We read the methods for the wilcoxon test and the pooling and saw that they passed the sanity check in the notebook.
+
+### 2026-11-30 – about Steps 1–2 (notebook explanations)
+We produced a better description of the EDA process and results.
+
+### 2026-11-30 – about supporting work (docs reorganisation)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-11-30 – about supporting work (local environment)
+Local python environment works fine, the current requirements are listed correctly.
+We also tested the EDA run on colab, runs in the expected time of about 4min, using about 4GB RAM.
+
+### 2026-12-01 – about supporting work (README, Colab fix, docs in one folder)
+_TO BE FILLED BY THE TEAM_
+
+---
+
+# Report notes
+Material for the report, in date order. Each note says which report section it is for.
+
+## 2026-11-23 – Scope of the EDA (Methods)
+- The EDA was run on the full dataset, before the split, as a description only. No model, gene or hyperparameter choice was based on it.
+- Suggested sentence: *"The exploratory analysis was descriptive only and did not inform any modelling choice."*
+
+## 2026-11-27 – Data and EDA findings (Data, Exploratory analysis)
+**Dataset.** Norman et al., *Science* 2019 (GEO GSE133344), in the version processed by GEARS (`perturb_processed.h5ad`, Harvard Dataverse).
+
+| Item | Value |
+|---|---|
+| Size | 91,205 cells × 5,045 genes, log-normalised, 91.9 % zeros |
+| Control cells | 7,353 |
+| Perturbed genes | 105 distinct |
+| Single-perturbation labels | 152 |
+| Double perturbations | 131, all with both singles in the data |
+| Kept by GEARS | 102 singles and 128 pairs, as in the GEARS paper. It drops 7 conditions whose genes are not in its GO graph (IER5L, KIAA1804, RHOXF2BB). |
+
+**Wrong cell-line label.**
+- The file says `A549` (a lung line), but the cells are K562. The label is hard-coded in the GEARS preprocessing.
+- Red-blood-cell markers are expressed in almost all control cells (HBZ/HBG2 95 %, GYPA/GYPB 93–94 %), and lung markers are absent.
+- Suggested sentence: *"The GEARS-processed file labels all cells as A549; marker genes and the original publication confirm K562. This metadata error does not affect our analysis."*
+
+**Same perturbation under two labels.**
+- 47 genes appear as both `A+ctrl` and `ctrl+A`.
+- Their Δ profiles agree (median Pearson 0.93, against 0.23 between different genes), so they are the same perturbation.
+
+**Loading.** We read the `.h5ad` file directly instead of calling `PertData.load`, which peaked at ~10.5 GB RAM. We reproduce its GO filter in our code.
+
+**EDA findings:**
+
+| Finding | Number | Why it matters |
+|---|---|---|
+| Cells per perturbation | min 49, median ≈ 260–290; 1 perturbation below 50 cells | Δ is a mean over enough cells to be stable |
+| Overlap of our Wilcoxon top-20 with the GEARS t-test top-20 | median 80 %, min 35 % | The choice of DE test changes the metrics a little, so we fixed one test |
+| CRISPRa target gene goes up | 407 of 414 (condition, target) pairs = 98.3 %. Exceptions: ZBTB25 in all 3 of its conditions (Δ ≈ 0), CKS1B (Δ = −0.19), CELF2, C3orf72, PLK4 (\|Δ\| < 0.035) | The perturbations worked; ZBTB25 activation probably failed |
+| Systematic variation | median Pearson 0.59 between a perturbation's Δ and the mean Δ of the others | Many perturbations share a common response, so the perturbed-mean baseline will be strong |
+| Most genes barely move | median 95 % of genes with \|Δ\| < 0.1 | MSE over all genes is dominated by genes that do not respond, so we report per gene group |
+| PCA/UMAP | perturbed and control cells overlap heavily | Effects are subtle at the single-cell level |
+
+**DE test.** GEARS computes its own DE lists with a t-test, and uses them to select its best epoch on validation. That part stays as in the official code. All *our* metrics use our Wilcoxon lists, for every method.
+
+## 2026-11-29 – Methodological decisions and limitations (Methods, Limitations)
+**Decisions:**
+1. **No minimum-cells filter.**
+   - The smallest perturbation has 49 cells, which is enough for a stable mean.
+   - It is the same choice as GEARS.
+   - It was decided before seeing any result.
+   - Report the number of cells of each test perturbation.
+2. **Pooled labels.** `A+ctrl` and `ctrl+A` are one perturbation.
+   - Both labels always go to the same split. Otherwise an "unseen" test gene would be seen in training under its other label.
+   - Their cells are pooled for Δ and the DE genes.
+   - Result: 236 perturbations (105 singles, 131 pairs); median 263 DE genes per perturbation.
+3. **Fixed top-20 rule.**
+   - 5 perturbations have fewer than 20 significant DE genes: PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL. Before pooling there were 12; pooling gives the merged singles more cells.
+   - For these 5, the top-20 includes genes that do not really change, and the "weak" group is empty.
+   - We mention them instead of changing the rule. PLK4 is also a CRISPRa exception.
+4. **CRISPRa exceptions are kept.**
+   - Removing perturbations because of an EDA result would be data-driven selection.
+   - A perturbation whose activation failed is still a valid test case: the right prediction is "almost no change".
+5. **GEARS hyperparameters:** the defaults of `cell-gears` 0.1.2, read from the code.
+
+**Limitations:**
+1. **One cell line (K562).** Our conclusions are about unseen perturbations, not new cell types.
+2. **Genes selected on all cells, test cells included** (inherited from GEARS).
+   - The experiment measured ~30,000 genes. The GEARS authors kept the 5,045 most variable ones, computed over all cells, including the cells of our future test perturbations. So the test data influenced which genes we evaluate on.
+   - It is minor: no test expression values are used for training, and each perturbation is about 1 % of the cells.
+   - All methods are scored on the same genes, so the comparison between methods stays fair.
+   - Absolute scores may differ slightly, and we cannot tell in which direction. We cannot measure the effect, because the other genes are not in the file.
+   - Suggested sentence: *"The 5,045 genes in the GEARS-processed dataset were selected as highly variable across all cells, including cells from our test perturbations. This affects only the choice of evaluated genes, equally for all methods, so method comparisons remain fair, but absolute scores may differ slightly from a fully held-out pipeline."*
+3. **Wrong cell-type label** in the data file (see 2026-11-27).
+4. **Two labels for the same single perturbation**, handled by pooling.
+5. **Compute:** 3 seeds instead of the 5 splits of the GEARS paper, so the confidence intervals are wider.
+
+## Agent development record (examples, updated as we go)
+- **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.
+- **Pooling:** we decided to pool the two labels. The agent's sanity check then failed on a bug, which was found and fixed before any result was used.
+- **Explanation:** asked to explain the HVG limitation, the agent corrected its own earlier claim.
+- **Problems the agent found that we had missed:**
+  - `torch_geometric` missing from `cell-gears`;
+  - the t-test in the GEARS code;
+  - the HVG selection on all cells.
+- **Our control of the record:** we removed an entry we did not want, rewrote validation notes, and restructured these documents.

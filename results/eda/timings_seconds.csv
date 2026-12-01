@@ -1,6 +1,6 @@
 ,seconds
-load,23.0
-delta,0.3
-wilcoxon,1.3
-wilcoxon_pooled,1.1
-pca_umap,50.5
+load,5.8
+delta,0.2
+wilcoxon,0.7
+wilcoxon_pooled,0.6
+pca_umap,62.9

@@ -1,15 +1,15 @@
-# Project docs – start here
+# Project docs
 
-Read the files in number order. Each one has a single job:
-
-| File | What it is | Who reads it, when |
+| File | What it is | Use it for |
 |---|---|---|
-| [01_methods_and_workflow.md](01_methods_and_workflow.md) | **The method as it is now**: workflow and status per step, data, split, model, baselines, metrics, scaling experiment, deliverables. Updated whenever a decision changes. | Everyone, to know what the project does. Starting point for the report's *Methods*. |
-| [02_report_notes.md](02_report_notes.md) | **Material for the report**: EDA findings, team decisions with their reasons, limitations (the only copy) with suggested wording. | Whoever writes the report. |
-| [03_human_checks.md](03_human_checks.md) | **What the team must verify, and how**: checklist per step, the EDA checking guide (`summary.csv`) with an independent snippet. | The team member doing the validation. |
-| [04_agent_log.md](04_agent_log.md) | **History**: one entry per agent session (what was asked, what the agent did, results, open issues) + the team's *Human validation*. | Graders; the source for the *Agent development record*. |
-| [05_eda_plan.md](05_eda_plan.md) | **Closed**: the EDA plan and its 15-assumption table, with the check after the run. | Only for reference. |
+| [01_development.md](01_development.md) | What we did, step by step, with assumptions and decisions. Also the team's *Human Feedback* and the *Report notes*, both in date order. | Writing the report and the agent development record |
+| [02_methods_and_workflow.md](02_methods_and_workflow.md) | The method as it stands now (data, split, model, baselines, metrics, scaling) and the status of each step | Knowing what the project does; the report's Methods |
 
-Results and code: `notebooks/` (one notebook per workflow step), `results/` (small outputs, committed), `src/virtual_cells/` (helper code), `tests/`. Data are never in the repo.
+## How to keep `01_development.md` up to date
+- **After each work session:**
+  - update the section of the step you worked on;
+  - add a dated entry under *Human Feedback* with what we checked and how;
+  - add a dated entry under *Report notes* if there is something for the report.
+- **When a decision changes:** change it in `02_methods_and_workflow.md` as well.
 
-Renamed on 2026-11-30: older log entries use the previous names (`methods_and_workflow.md`, `report_notes.md`, `checking_eda_results.md` → merged into `03_human_checks.md`, `agent_log.md`, `eda_plan.md`).
+How to run the code: see the [repository README](../README.md).

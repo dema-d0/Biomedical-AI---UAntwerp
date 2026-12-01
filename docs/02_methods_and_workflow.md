@@ -2,7 +2,7 @@
 
 The reference document for the workflow and the methods, with the reasoning behind each choice.
 - **Report:** the Methods section and the Limitations paragraph start from here.
-- **Updating this file:** when a decision changes, change it here and record the reason in `04_agent_log.md`.
+- **Updating this file:** when a decision changes, change it here and record the reason in [01_development.md](01_development.md).
 
 Sources: the specification agreed with the supervisor (Prof. Wout Bittremieux) after the feedback on the implementation proposal, and the GEARS paper (Roohani et al., *Nat. Biotechnol.* 2024).
 
@@ -19,13 +19,13 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | # | Step | Output | Status | Details |
 |---|---|---|---|---|
 | 0 | Scientific design (questions, data, metrics, baselines) | Specification agreed with the supervisor | ✅ | this file |
-| 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [05_eda_plan.md](05_eda_plan.md) §0–1 |
-| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [05_eda_plan.md](05_eda_plan.md) |
+| 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [01_development.md](01_development.md) Step 0 |
+| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | Saved splits, number of perturbations per group, passing `assert`s | ⬜ | §4 |
 | 4 | Baselines (before GEARS) | First results table | ⬜ | §6 |
 | 5 | GEARS training (3 seeds) | Models + predictions, training times | ⬜ | §5 |
 | 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
-| 7 | Critical review (separate agent session) + independent human checks | Review notes, `04_agent_log.md` | ⬜ | §10 |
+| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
 
 Why the baselines come before GEARS: they force us to understand Δ and the data, and they give a reference number right away. If GEARS does worse than the "no change" baseline, there is a bug.
 
@@ -54,7 +54,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
   - no cell in more than one split;
   - each test group really has 0, 1 or 2 unseen genes, recomputed by us from the training set (we do not just trust the GEARS labels).
 - **Rule:** test perturbations are never used before the final evaluation. This covers graph building, gene selection, normalisation statistics and any choice of model or hyperparameters.
-- **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [05_eda_plan.md](05_eda_plan.md)).
+- **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [01_development.md](01_development.md) Step 0).
 
 ## 5. Model: GEARS
 - `cell-gears` (PyTorch Geometric), **trained from scratch** on our split, with no pretrained weights.
@@ -110,10 +110,10 @@ All metrics are computed on **Δ, never on raw expression**.
 - **Difficulty groups are recomputed for each subset.** Removing training perturbations can turn a "0 unseen" test pair into a "1 unseen" one. We report how many test perturbations fall in each group for each subset, and we compare results within the same group.
 
 ## 9. Limitations (for the report)
-Kept in one place only: [02_report_notes.md](02_report_notes.md) §4, with plain-language explanations and suggested report wording.
+Kept in one place only: [01_development.md](01_development.md), Report notes 2026-11-29, with suggested report wording.
 
 ## 10. Human verification (cannot be delegated to the agent)
-Checklist and how-to: [03_human_checks.md](03_human_checks.md). Results go in the "Human validation" field of [04_agent_log.md](04_agent_log.md).
+The checks for each step are listed in [01_development.md](01_development.md) (☐ items under each step). The team's validation goes under its "Human Feedback" heading.
 
 ## 11. Deliverables (course guidelines)
 - Project specification (1 page). ✅ Submitted.
@@ -124,5 +124,5 @@ Checklist and how-to: [03_human_checks.md](03_human_checks.md). Results go in th
   - tests;
   - one command or notebook that reproduces the main results.
 - Scientific report (5–10 pages): Introduction, Methods, Results, Discussion, group contributions.
-- Agent development record (1–2 pages), built from [04_agent_log.md](04_agent_log.md).
+- Agent development record (1–2 pages), built from [01_development.md](01_development.md).
 - Deadline: **6 December 2026**.
