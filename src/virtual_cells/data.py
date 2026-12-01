@@ -10,6 +10,7 @@ Conventions (see docs/02_methods_and_workflow.md):
 from __future__ import annotations
 
 import pickle
+import shutil
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -119,11 +120,21 @@ def compute_delta(adata, condition_key: str = "condition") -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Downloads (same files as cell-gears, without importing torch)
 # ---------------------------------------------------------------------------
+# Harvard Dataverse answers 403 to Python's default User-Agent ("Python-urllib/…",
+# seen on 2026-12-01), so we send a generic one.
+USER_AGENT = "virtual-cells-course-project/0.1"
+
+
 def _download(url: str, dest: Path) -> Path:
+    """Download ``url`` to ``dest`` unless it exists. A partial download is never left at ``dest``."""
     dest = Path(dest)
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, dest)
+        tmp = dest.with_name(dest.name + ".part")
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req) as r, open(tmp, "wb") as f:
+            shutil.copyfileobj(r, f, length=1 << 20)
+        tmp.replace(dest)
     return dest
 
 

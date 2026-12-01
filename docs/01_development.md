@@ -141,6 +141,8 @@ print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  #
   - Cause: the repository is private, so the silent `git clone` failed. The notebook then created an empty folder with the same name, so later runs skipped the clone.
   - Fix: the cell clones with a token from the Colab secret `GITHUB_TOKEN`, removes a leftover folder, stops with a clear error if the clone fails, and prints the code commit.
   - ☐ A successful Colab run after the fix is still to be confirmed.
+  - A "Save in GitHub" from Colab (commit `c3c9f6c`) removed all saved outputs from the notebook. The agent restored the previous version (`1b82d47`); the code was identical. Rule: never save to GitHub from Colab.
+  - On Colab the data download then failed with `HTTP Error 403: Forbidden`. Cause: Harvard Dataverse now refuses Python's default User-Agent (`Python-urllib`; it worked on 2026-11-27). Fix in `virtual_cells.data._download`: a generic User-Agent, and the file is written to `.part` first, so an interrupted download leaves no broken file. Tested with a real download of a small file; 23 tests pass.
 - **Session log:** the agent re-added a session entry that the team had deleted on purpose, then removed it again.
 
 ## Step 3 – Split and leakage checks (next)
