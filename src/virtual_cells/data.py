@@ -1,6 +1,6 @@
 """Data helpers for the Norman et al. 2019 Perturb-seq dataset (GEARS version).
 
-Conventions (see docs1/02_methods_and_workflow.md):
+Conventions (see docs/02_methods_and_workflow.md):
 - condition labels are ``ctrl``, ``A+ctrl`` (or ``ctrl+A``) for single
   perturbations and ``A+B`` for double perturbations;
 - Δ (delta) = mean log-expression of a perturbation − mean log-expression of

@@ -3,7 +3,7 @@
 These lists are **evaluation labels** (gene groups strong / weak / non-responsive,
 % correct sign, Jaccard). They are never used as training inputs. Each
 perturbation's test uses only its own cells and the control cells.
-See docs1/02_methods_and_workflow.md §7.
+See docs/02_methods_and_workflow.md §7.
 """
 
 from __future__ import annotations

@@ -11,7 +11,7 @@ We compare GEARS with four simple baselines on four test groups of increasing di
 
 We also run a scaling experiment with 25 / 50 / 100 % of the training perturbations.
 
-The full method, with the reasoning behind each choice, is in [docs1/02_methods_and_workflow.md](docs1/02_methods_and_workflow.md).
+The full method, with the reasoning behind each choice, is in [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md).
 
 ## Status
 | # | Step | Where | Status |
@@ -34,7 +34,7 @@ The full method, with the reasoning behind each choice, is in [docs1/02_methods_
 
 - The notebook downloads the data automatically the first time it runs (code in [src/virtual_cells/data.py](src/virtual_cells/data.py)).
 - **The data are never stored in this repository.** On Colab they are cached in Google Drive; locally they go in a folder you choose.
-- Known data issues are documented in [docs1/01_development.md](docs1/01_development.md) (Report notes):
+- Known data issues are documented in [docs/01_development.md](docs/01_development.md) (Report notes):
   - the file labels the cells `A549`, but they are K562;
   - genes were selected on all cells.
 
@@ -46,7 +46,7 @@ src/virtual_cells/  helper code used by the notebooks
   de.py             differentially expressed genes (Wilcoxon test vs control)
 tests/              unit tests for src/ (pytest)
 results/            small outputs (figures, CSV tables), committed
-docs/               development log + report notes, methods (start at docs1/README.md)
+docs/               development log + report notes, methods (start at docs/00_README.md)
 requirements.txt    pinned dependencies
 ```
 
@@ -110,11 +110,11 @@ They need no download and run in a few seconds.
 ## Documentation
 | File | Content |
 |---|---|
-| [docs1/01_development.md](docs1/01_development.md) | what we did per step, assumptions and decisions, the team's human feedback, report notes |
-| [docs1/02_methods_and_workflow.md](docs1/02_methods_and_workflow.md) | method and status of every step |
+| [docs/01_development.md](docs/01_development.md) | what we did per step, assumptions and decisions, the team's human feedback, report notes |
+| [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md) | method and status of every step |
 
 ## Use of AI assistance
-Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. What the agent did, the decisions, and how the team checked the work are in [docs1/01_development.md](docs1/01_development.md).
+Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. What the agent did, the decisions, and how the team checked the work are in [docs/01_development.md](docs/01_development.md).
 
 ## References
 - Norman T. M. et al. (2019). Exploring genetic interaction manifolds constructed from rich single-cell phenotypes. *Science* 365, 786–793.

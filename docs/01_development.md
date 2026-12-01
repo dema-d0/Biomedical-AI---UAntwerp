@@ -99,11 +99,11 @@ The code also confirms that GEARS builds the co-expression graph from training c
 - **Count:** the agent wrote "284 conditions"; the right number is 283 perturbation labels.
 
 **Checks for the team:**
-- ☐ preprocessing (log1p, HVG);
-- ☐ label parsing and pooling (`canonical_condition` and its tests);
-- ☐ control cells and the CRISPRa check;
-- ☐ DE genes (`wilcoxon_de`, the sanity check prints "passed: 189");
-- ☐ `summary.csv` against the check cell at the end of the notebook, or the snippet below.
+- ☑ preprocessing (log1p, HVG);
+- ☑ label parsing and pooling (`canonical_condition` and its tests);
+- ☑ control cells and the CRISPRa check;
+- ☑ DE genes (`wilcoxon_de`, the sanity check prints "passed: 189");
+- ☑ `summary.csv` against the check cell at the end of the notebook, or the snippet below.
 
 <details><summary>Independent check of <code>summary.csv</code> (uses only scanpy/pandas, not our code)</summary>
 
@@ -131,7 +131,7 @@ print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  #
 </details>
 
 ## Supporting work – docs, environment, README, Colab (2026-11-29 → 2026-12-01)
-- **Docs:** reorganised twice. The final version is this folder (3 files). The older files stay in git history.
+- **Docs:** reorganised twice. The final version is this folder (3 files). The older files stay in git history. On 2026-12-01 the team renamed `docs1/` to `docs/`; the agent then fixed the links in the README, the notebook, the docstrings and `CLAUDE.md`.
 - **Local environment:**
   - `.venv/` in the repository (Python 3.11, ignored by git), registered as a Jupyter kernel;
   - a `data` link to the data folder outside the repository.
@@ -183,7 +183,7 @@ We checked the results from the EDA made by the agent.
 - **Summary results:** we checked the summary results of the EDA (`results/eda/summary.csv` and figures) and reviewed their correctness, which is OK for the current state of the work.
 - **Cell line:** the file labels the cells as A549. We checked the marker-gene evidence added by the agent (red-blood-cell markers HBZ, HBG2, GYPA, GYPB in > 93 % of control cells, lung markers absent) and agree that the cells are K562. Decision: mention the wrong label in the report as a data-quality issue.
 - **Minimum cells:** we decided not to filter perturbations measured on few cells, because the minimum is 49 cells, which we think is a reasonable amount (filters are usually applied at 5–10 cells). It is also the choice made in the GEARS paper. Decided before seeing any result.
-- **DE genes:** the agent found in the GEARS code that GEARS computes its DE lists with a t-test (this answers the check left open on 2026-11-23). We keep our Wilcoxon lists for all metrics; they share about 80 % of the top-20 genes with GEARS's lists. 12 perturbations have fewer than 20 significant DE genes because their effect is weak; for those, the top-20 also contains genes that don't really change, and the "weak" group is empty. Decision: keep the fixed top-20 rule and mention these 12 perturbations in the report. [agent note: after pooling it is 5, see 2026-11-29]
+- **DE genes:** the agent found in the GEARS code that GEARS computes its DE lists with a t-test (this answers the check left open on 2026-11-23). We keep our Wilcoxon lists for all metrics; they share about 80 % of the top-20 genes with GEARS's lists. 12 perturbations have fewer than 20 significant DE genes because their effect is weak; for those, the top-20 also contains genes that don't really change, and the "weak" group is empty. Decision: keep the fixed top-20 rule and mention these 12 perturbations in the report. 
 - **Gene selection (HVG):** the GEARS authors kept only 5,045 genes as "highly variable genes", and this selection was made using all the cells, including cells of perturbations that will later be in the test set. So if a gene changes a lot only when a test perturbation is applied, it is more likely to be on the list. We can't fix it, because the GEARS file no longer contains the other ~25,000 genes, and we can't measure its effect either. It affects all methods equally, so it doesn't touch the comparison between GEARS and the baselines, which is our research question. Decision: state it in the Limitations of the report (telling the supervisor is optional).
 - **Double labels:** we decided to treat `A+ctrl` and `ctrl+A` as the same perturbation, since it is the same experiment (Δ correlation 0.93) → both labels will always go into the same split, and their cells will be pooled when computing Δ and the DE genes.
 - **CRISPRa exceptions:** the target gene went up in 98.3 % of cases. We checked the 7 exceptions and decided to keep them and list them in the report, since after a closer analysis:
@@ -198,16 +198,15 @@ After pooling, only 5 perturbations (instead of the pre-pooling 12) have fewer t
 ### 2026-11-30 – about Steps 1–2 (notebook explanations)
 We produced a better description of the EDA process and results.
 
-### 2026-11-30 – about supporting work (docs reorganisation)
-_TO BE FILLED BY THE TEAM_
-
 ### 2026-11-30 – about supporting work (local environment)
 Local python environment works fine, the current requirements are listed correctly.
 We also tested the EDA run on colab, runs in the expected time of about 4min, using about 4GB RAM.
 
 ### 2026-12-01 – about supporting work (README, Colab fix, docs in one folder)
-_TO BE FILLED BY THE TEAM_
-
+We reorganised the documents that support the implementation in perspective of the final report: now there are only 3 docs: 
+- the **readme** is a one liner to explain what each document does; 
+- the **development** file reports every step as agent work + human feedback and also reports all the critical decision/important notes that may emerge during the process of implementation;
+- the **methods and workflow** file explains the techical state of the project
 ---
 
 # Report notes
