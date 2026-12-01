@@ -61,23 +61,23 @@ To check the assumptions, it read the installed GEARS code and the authors' prep
 
 **Assumptions from the plan, and what we found:**
 
-| # | Assumption | Result |
-|---|---|---|
-| 1 | `cell-gears` installs with `torch_geometric` | No. `torch_geometric` must be installed explicitly. The Colab GPU install is still to test (Step 5). |
-| 2 | The Dataverse download link works | Yes (161 MB zip). |
-| 3 | ~90k cells × ~5k genes, log-normalised, sparse | Yes: 91,205 × 5,045, per-cell normalisation + log1p, raw counts in `layers`. |
-| 4 | `obs` has the expected columns | Yes, but `cell_type` = `A549`. This label is wrong; the cells are K562 (see Report notes). |
-| 5 | Labels are `ctrl`, `A+ctrl`, `A+B` | Also `ctrl+A`. 47 genes appear under both `A+ctrl` and `ctrl+A`. |
-| 6 | `uns` holds the GEARS DE lists | Yes, indexed by `condition_name`. |
-| 7 | The GEARS DE lists use a t-test | Yes (scanpy default). GEARS also uses them to pick its best epoch. |
-| 8 | The 5k genes were selected on all cells | Yes: HVG on all cells, test cells included. This is a limitation. |
-| 9 | Perturbed genes are in `var` | All 105. |
-| 10 | No `MT-` genes | There are 12; mitochondrial QC is not meaningful on 5k genes. |
-| 11 | `A+B` and `B+A` are not both present | Correct (but see #5 for singles). |
-| 12 | GEARS default hyperparameters | Read from the code; listed in methods §5. |
-| 13 | The `simulation` split gives the 0/1/2-unseen groups | Not checked yet (Step 3). |
-| 14 | Everything fits in Colab RAM | The EDA does (peak 3.7 GB). `PertData.load` needs ~10.5 GB, which is a risk for Step 5. |
-| 15 | Wilcoxon on ~280 groups runs in reasonable time | ~3 min, cached on disk. |
+| #   | Assumption                                           | Result                                                                                               |
+| --- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | `cell-gears` installs with `torch_geometric`         | No. `torch_geometric` must be installed explicitly. The Colab GPU install is still to test (Step 5). |
+| 2   | The Dataverse download link works                    | Yes (161 MB zip).                                                                                    |
+| 3   | ~90k cells × ~5k genes, log-normalised, sparse       | Yes: 91,205 × 5,045, per-cell normalisation + log1p, raw counts in `layers`.                         |
+| 4   | `obs` has the expected columns                       | Yes, but `cell_type` = `A549`. This label is wrong; the cells are K562 (see Report notes).           |
+| 5   | Labels are `ctrl`, `A+ctrl`, `A+B`                   | Also `ctrl+A`. 47 genes appear under both `A+ctrl` and `ctrl+A`.                                     |
+| 6   | `uns` holds the GEARS DE lists                       | Yes, indexed by `condition_name`.                                                                    |
+| 7   | The GEARS DE lists use a t-test                      | Yes (scanpy default). GEARS also uses them to pick its best epoch.                                   |
+| 8   | The 5k genes were selected on all cells              | Yes: HVG on all cells, test cells included. This is a limitation.                                    |
+| 9   | Perturbed genes are in `var`                         | All 105.                                                                                             |
+| 10  | No `MT-` genes                                       | There are 12; mitochondrial QC is not meaningful on 5k genes.                                        |
+| 11  | `A+B` and `B+A` are not both present                 | Correct (but see #5 for singles).                                                                    |
+| 12  | GEARS default hyperparameters                        | Read from the code; listed in methods §5.                                                            |
+| 13  | The `simulation` split gives the 0/1/2-unseen groups | Not checked yet (Step 3).                                                                            |
+| 14  | Everything fits in Colab RAM                         | The EDA does (peak 3.7 GB). `PertData.load` needs ~10.5 GB, which is a risk for Step 5.              |
+| 15  | Wilcoxon on ~280 groups runs in reasonable time      | ~3 min, cached on disk.                                                                              |
 
 The code also confirms that GEARS builds the co-expression graph from training cells only (control + training singles).
 
@@ -105,7 +105,7 @@ The code also confirms that GEARS builds the co-expression graph from training c
 - ☑ DE genes (`wilcoxon_de`, the sanity check prints "passed: 189");
 - ☑ `summary.csv` against the check cell at the end of the notebook, or the snippet below.
 
-<details><summary>Independent check of <code>summary.csv</code> (uses only scanpy/pandas, not our code)</summary>
+**Independent check of `summary.csv`** (uses only scanpy/pandas, not our code):
 
 ```python
 import numpy as np, pandas as pd, scanpy as sc
@@ -128,7 +128,6 @@ g = (a.var["gene_name"] == "KLF1").values
 m = lambda lab: a[a.obs["condition"] == lab][:, g].X.mean()
 print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  # > 0
 ```
-</details>
 
 ## Supporting work – docs, environment, README, Colab (2026-11-29 → 2026-12-01)
 - **Docs:** reorganised twice. The final version is this folder (3 files). The older files stay in git history. On 2026-12-01 the team renamed `docs1/` to `docs/`; the agent then fixed the links in the README, the notebook, the docstrings and `CLAUDE.md`.
@@ -145,25 +144,85 @@ print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  #
   - On Colab the data download then failed with `HTTP Error 403: Forbidden`. Cause: Harvard Dataverse now refuses Python's default User-Agent (`Python-urllib`; it worked on 2026-11-27). Fix in `virtual_cells.data._download`: a generic User-Agent, and the file is written to `.part` first, so an interrupted download leaves no broken file. Tested with a real download of a small file; 23 tests pass.
 - **Session log:** the agent re-added a session entry that the team had deleted on purpose, then removed it again.
 
-## Step 3 – Split and leakage checks (next)
-- GEARS `prepare_split(split='simulation', seed=…)`, by perturbation.
-- Open assumptions:
-  - how the split treats `A+ctrl` vs `ctrl+A`. Both must land in the same split; we check this on gene sets;
-  - whether it gives the 0/1/2-unseen groups (#13).
-- Checks for the team:
-  - ☐ no perturbation, gene set or cell in two splits;
-  - ☐ the 0/1/2-unseen groups recomputed by us from the training set.
+## Step 3 – Split and leakage checks (2026-12-01)
+**What.** [notebooks/02_split.ipynb](../notebooks/02_split.ipynb) runs GEARS's own `simulation` split for seeds 1, 2, 3 and saves each split to `results/splits/split_seed{1,2,3}.json`. It also writes two tables: sizes per set and group (`summary.csv`) and one row per test perturbation (`test_groups.csv`).
+- The code is in `src/virtual_cells/split.py`, with 9 tests in `tests/test_split.py`.
+- The notebook runs in ~6 s, because it reads only the cell labels.
+- The agent installed `cell-gears` 0.1.2, `torch_geometric` and torch in the local `.venv` to import GEARS's split code.
+
+**How the GEARS split works** (read in `gears/data_utils.py`, `DataSplitter`):
+- It picks 75 % of the perturbed genes for training. Pairs with one or two other genes go to test, and 25 % of the pairs with both genes in training also go to test.
+- It then repeats the same procedure on the training set, with 90 %, to carve out validation.
+- It works on genes, not labels, so `A+ctrl` and `ctrl+A` always land in the same split.
+- The result depends only on the set of perturbations and the seed. We do not need `PertData.load` (10.5 GB RAM); our code calls the same `DataSplitter` on the label list.
+
+**Assumptions checked:**
+- #13: the split gives the groups `combo_seen0/1/2` and `unseen_single`. Yes, but see the finding on group labels below.
+- How GEARS treats the two labels of a single: together, as described above.
+- The conditions match what `PertData.load` keeps: 276 labels + `ctrl`, 230 pooled perturbations.
+
+**Leakage checks** (`check_split`; the notebook stops if one fails). All pass for the 3 seeds:
+- every label is in one split, and `ctrl` is in train;
+- no gene set is in two splits;
+- validation and test singles are genes never perturbed in training;
+- every 0-unseen test pair has both singles in training;
+- every cell gets one split.
+
+The tests show that each check fails on a split built to break it.
+
+**Finding: GEARS's group labels are not always right.**
+- GEARS labels its test groups before it moves 10 % of the training genes to validation. A test pair that GEARS calls "both genes seen" can contain a gene that only appears in validation.
+- Recomputed from the real training set, 7, 3 and 19 test perturbations change group (seeds 1, 2, 3).
+- With seed 3, GEARS's "0 unseen" group has 19 pairs, but only 9 really have both genes in training.
+
+**Sizes** (pooled perturbations in test):
+
+| Seed | 0 unseen | 1 unseen | 2 unseen | unseen single | Test total | Train | Val |
+|---|---|---|---|---|---|---|---|
+| 1 | 15 | 44 | 12 | 26 | 97 | 107 | 26 |
+| 2 | 15 | 51 | 14 | 26 | 106 | 105 | 19 |
+| 3 | 9 | 52 | 13 | 26 | 100 | 100 | 30 |
+
+**Decisions** (proposed by the agent; ☐ to be confirmed by the team):
+- ☑ Difficulty groups are recomputed from the final training set, not taken from GEARS's labels (as `CLAUDE.md` asks).
+- ☑ Seeds 1, 2, 3, used both for the split and for GEARS training. GEARS's default seed is 1; the paper used 5 splits. *(Confirmed by the team, 2026-12-01.)*
+- ☐ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
+
+**Checks for the team:**
+- ☐ read `check_split` in `src/virtual_cells/split.py` and run `pytest tests/test_split.py`;
+- ☐ for one seed, open `split_seed1.json` and check by hand 2–3 test pairs: are their genes in `train`? Does the group match?
+- ☐ the table above against `results/splits/summary.csv`.
 
 ## Step 4 – Baselines
 - No change, perturbed mean, matching mean, additive. Δ is computed on pooled labels: `compute_delta(adata, condition_key="condition_pooled")`.
 - ☐ Check that the baselines use training perturbations only.
 
-## Step 5 – GEARS training
-- Open issues:
-  - `PertData.load` RAM on Colab (~10.5 GB);
-  - installing torch, `torch_geometric` and `cell-gears` on the Colab GPU;
-  - the time per run.
-- ☐ Check that the co-expression graph uses training data only, and that no pretrained weights are used.
+## Step 5 – GEARS training (code ready 2026-12-01; runs pending)
+**What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
+- **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
+- **Restart:** a finished run is skipped, so an interrupted session can be restarted.
+
+**How a run works:**
+- **Split:** GEARS's `custom` split, loaded from our `results/splits/split_seed*.json`.
+- **Scaling subsets:** `scaling_subset` keeps a fraction of the training perturbations. It samples on pooled labels, with one random order per seed, so the subsets are nested; validation and test stay the same.
+- **Seeds:** Python, NumPy and torch are seeded with the run's seed. GEARS does not do this itself.
+- **Hyperparameters:** cell-gears 0.1.2 defaults (hidden 64, 20 epochs, lr 1e-3, batch 32). GEARS keeps the epoch with the lowest validation MSE on its top-20 DE genes.
+- **Predictions:** the test predictions are averaged over the cells of each perturbation. GEARS's own test analysis is skipped; we compute our metrics in Step 6.
+
+**Problems found in GEARS's code, and fixes** (all found by the agent before any run):
+- **Co-expression cache (leakage risk).**
+  - GEARS saves the co-expression graph to a file named only by split, seed and gene-set size. With our custom split, all runs with the same seed would have shared one graph, so the 25 % run could reuse the graph built from 100 % of the training perturbations.
+  - Fix: the file name now contains the run id, the file is deleted before each run, and an `assert` checks that it was rebuilt.
+- **RAM.**
+  - `PertData.load` peaked at 13.6 GB locally. Colab has 12.7 GB.
+  - Cause: the data file stores the raw counts as a dense 1.8 GB layer that GEARS never uses.
+  - Fix: we drop it right after reading. The rest is the cell graphs (+7.7 GB).
+- **pandas/scipy compatibility.** GEARS indexes a sparse matrix with a pandas Series, which current scipy rejects. A two-line patch gives the Series a `nonzero` method; the result is unchanged.
+- **Determinism.** GEARS does not set seeds, so we set them. GPU kernels can still give tiny run-to-run differences.
+
+**Checks for the team:**
+- ☐ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
+- ☐ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
 
 ## Step 6 – Evaluation and scaling
 - ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists.
@@ -191,11 +250,11 @@ We checked the results from the EDA made by the agent.
 - **CRISPRa exceptions:** the target gene went up in 98.3 % of cases. We checked the 7 exceptions and decided to keep them and list them in the report, since after a closer analysis:
   - ZBTB25 accounts for 3 of the 7. It fails in every condition it appears in, with Δ ≈ 0: its activation most likely didn't work (probably a weak guide). It is still a valid test case (the right prediction is "almost no change").
   - CKS1B is the only clear decrease (−0.19).
-  - CELF2, C3orf72 and PLK4 are essentially zero (|Δ| < 0.035), which is just noise.
+  - CELF2, C3orf72 and PLK4 are essentially zero (\|Δ\| < 0.035), which is just noise.
 
 ### 2026-11-29 – about Steps 1–2 (pooled labels, DE genes recomputed)
 Perturbation pooling: It's to be noted that after pooling A+ctrl and ctrl+A, the merged perturbations now have more cells, so the test finds more DE genes.
-After pooling, only 5 perturbations (instead of the pre-pooling 12) have fewer than 20 DE genes (PLK4,KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). Those 5 are the ones the metrics and the report use. We read the methods for the wilcoxon test and the pooling and saw that they passed the sanity check in the notebook.
+After pooling, only 5 perturbations (instead of the pre-pooling 12) have fewer than 20 DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). Those 5 are the ones the metrics and the report use. We read the methods for the wilcoxon test and the pooling and saw that they passed the sanity check in the notebook.
 
 ### 2026-11-30 – about Steps 1–2 (notebook explanations)
 We produced a better description of the EDA process and results.
@@ -209,6 +268,10 @@ We reorganised the documents that support the implementation in perspective of t
 - the **readme** is a one liner to explain what each document does; 
 - the **development** file reports every step as agent work + human feedback and also reports all the critical decision/important notes that may emerge during the process of implementation;
 - the **methods and workflow** file explains the techical state of the project
+
+### 2026-12-01 – about Step 3 (split and leakage checks)
+_TO BE FILLED BY THE TEAM_
+
 ---
 
 # Report notes
@@ -285,6 +348,11 @@ Material for the report, in date order. Each note says which report section it i
 3. **Wrong cell-type label** in the data file (see 2026-11-27).
 4. **Two labels for the same single perturbation**, handled by pooling.
 5. **Compute:** 3 seeds instead of the 5 splits of the GEARS paper, so the confidence intervals are wider.
+
+## 2026-12-01 – Split (Methods, Results)
+- We use GEARS's `simulation` split (cell-gears 0.1.2 defaults), seeds 1–3, by perturbation; ~100 test perturbations per seed (sizes per group: Development, Step 3).
+- The difficulty groups are recomputed from the final training set. GEARS's own labels misplace 3–19 test perturbations per seed, because GEARS assigns the groups before carving the validation set out of the training genes. Worth a sentence in Methods, and in Discussion when comparing with the GEARS paper, whose groups were built the same way.
+- The groups are small (9–15 perturbations with 0 unseen, 12–14 with 2 unseen), so report mean ± s.d. over seeds and the number of perturbations per group.
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.

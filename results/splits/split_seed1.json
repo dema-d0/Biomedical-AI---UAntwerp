@@ -1,7 +1,7 @@
 {
  "seed": 1,
  "cell_gears": "0.1.2",
- "code_commit": "e746cb3",
+ "code_commit": "7ea00bc",
  "params": {
   "split": "simulation",
   "train_gene_set_size": 0.75,

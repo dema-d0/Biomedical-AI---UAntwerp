@@ -58,13 +58,23 @@ def train_genes(split: dict) -> set[str]:
     return {g for c, s in split.items() if s == "train" for g in parse_condition(c)}
 
 
+def train_single_genes(split: dict) -> set[str]:
+    """Genes whose single perturbation is in training."""
+    return {parse_condition(c)[0] for c, s in split.items()
+            if s == "train" and c != CTRL and condition_class(c) == "single"}
+
+
 def difficulty_groups(split: dict, which: str = "test") -> dict:
     """Group of every ``which``-split condition, recomputed from the training set.
 
-    ``pair_N_unseen``: a pair with N of its 2 genes never perturbed in training.
-    ``single_unseen`` / ``single_seen``: a single gene not / already perturbed in training.
+    A gene counts as **seen** if its single perturbation is in training.
+    ``pair_N_unseen``: a pair with N of its 2 genes unseen.
+    ``single_unseen`` / ``single_seen``: a single gene unseen / seen.
+    On GEARS's full splits this equals "perturbed in any training condition"
+    (every training gene has its single in training); in the scaling subsets a gene
+    can appear in training only inside a pair, and then it counts as unseen.
     """
-    seen = train_genes(split)
+    seen = train_single_genes(split)
     out = {}
     for c, s in split.items():
         if s != which:
@@ -105,8 +115,7 @@ def check_split(split: dict, obs_conditions=None) -> None:
         if s in ("val", "test") and condition_class(c) == "single":
             assert parse_condition(c)[0] not in seen, f"{c} is in {s} but its gene is perturbed in train"
 
-    train_singles = {parse_condition(c)[0] for c, s in split.items()
-                     if s == "train" and condition_class(c) == "single"}
+    train_singles = train_single_genes(split)
     for c, g in difficulty_groups(split, "test").items():
         if g == "pair_0_unseen":
             assert set(parse_condition(c)) <= train_singles, f"{c}: a single is missing from train"
@@ -123,3 +132,22 @@ def group_table(split: dict, subgroups: dict, which: str = "test") -> pd.DataFra
     rows = [{"condition": c, "pooled": canonical_condition(c), "group": ours[c],
              "gears_group": gears.get(c)} for c in sorted(ours)]
     return pd.DataFrame(rows)
+
+
+def scaling_subset(split: dict, frac: float, seed: int) -> dict:
+    """Keep a fraction of the **training perturbations**; validation and test unchanged.
+
+    Sampling is on pooled perturbations (``A+ctrl`` and ``ctrl+A`` stay together)
+    with one fixed random order per seed, so the subsets are nested
+    (25 % ⊂ 50 % ⊂ 100 %). ``ctrl`` is always kept. All cells of a kept
+    perturbation are kept. Removed training labels are dropped from the split.
+    """
+    import numpy as np
+
+    if not 0 < frac <= 1:
+        raise ValueError("frac must be in (0, 1]")
+    train = sorted({canonical_condition(c) for c, s in split.items() if s == "train" and c != CTRL})
+    order = np.random.default_rng(seed).permutation(len(train))
+    keep = {train[i] for i in order[:int(round(frac * len(train)))]}
+    return {c: s for c, s in split.items()
+            if s != "train" or c == CTRL or canonical_condition(c) in keep}

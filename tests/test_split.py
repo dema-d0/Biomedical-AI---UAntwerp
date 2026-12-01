@@ -10,6 +10,7 @@ from virtual_cells.split import (  # noqa: E402
     check_split,
     difficulty_groups,
     gears_simulation_split,
+    scaling_subset,
     train_genes,
 )
 
@@ -53,11 +54,24 @@ def test_check_split_catches_unknown_cell_label():
         check_split(toy_split(), obs_conditions=["A+ctrl", "Z+ctrl"])
 
 
-def test_check_split_requires_singles_for_0_unseen_pairs():
-    # A and C are seen in training only through pairs, not as singles
+def test_gene_seen_only_in_a_training_pair_counts_as_unseen():
+    # A and C are in training only through pairs, not as singles -> A+C has 2 unseen genes
     split = {"ctrl": "train", "A+X": "train", "C+X": "train", "X+ctrl": "train", "A+C": "test"}
-    with pytest.raises(AssertionError, match="single is missing"):
-        check_split(split)
+    assert difficulty_groups(split, "test") == {"A+C": "pair_2_unseen"}
+    check_split(split)
+
+
+def test_scaling_subsets_are_nested_and_keep_val_test():
+    split = toy_split()
+    sub25, sub50, sub100 = (scaling_subset(split, f, seed=1) for f in (0.25, 0.5, 1.0))
+    train = lambda d: {c for c, s in d.items() if s == "train"}
+    assert train(sub25) <= train(sub50) <= train(sub100) == train(split)
+    for sub in (sub25, sub50):
+        assert {c: s for c, s in sub.items() if s != "train"} == {c: s for c, s in split.items() if s != "train"}
+        assert sub["ctrl"] == "train"
+        check_split(sub)
+        # the two labels of A stay together
+        assert ("A+ctrl" in sub) == ("ctrl+A" in sub)
 
 
 def test_gears_split_keeps_both_labels_together_and_is_order_independent():
