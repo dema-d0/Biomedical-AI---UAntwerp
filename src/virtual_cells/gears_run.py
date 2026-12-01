@@ -20,12 +20,15 @@ restarted and continues where it stopped.
 
 from __future__ import annotations
 
+import gc
+import itertools
 import json
 import os
 import pickle
 import random
 import resource
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -104,6 +107,65 @@ def load_pert_data(data_dir):
     return pert_data
 
 
+TRAIN_EVAL_BATCHES = 100   # batches of 32 cells used for GEARS's per-epoch *training-set* score
+
+
+@contextmanager
+def _light_train_evaluation(train_loader, n_batches: int | None = None):
+    """Score the training set on ``n_batches`` random batches instead of all of it.
+
+    After every epoch ``GEARS.train()`` calls ``evaluate`` on the whole training set
+    (~50,000 cells × 5,045 genes, predictions and truth kept in Python lists): ~4 GB
+    on top of the data, which crashed a free Colab runtime (12.7 GB) in epoch 2.
+    That training score is only printed; model selection uses the **validation**
+    score, which is unchanged. The training itself is unchanged too: the shuffled
+    loader draws the same random numbers whether it is read fully or not.
+    """
+    import gears.gears as gg
+
+    n_batches = n_batches or TRAIN_EVAL_BATCHES
+    original = gg.evaluate
+
+    def evaluate(loader, *args, **kwargs):
+        if loader is train_loader:
+            loader = itertools.islice(loader, n_batches)
+        return original(loader, *args, **kwargs)
+
+    gg.evaluate = evaluate
+    try:
+        yield
+    finally:
+        gg.evaluate = original
+
+
+def mean_predictions(loader, model, device):
+    """Mean predicted and true expression per perturbation, summed batch by batch.
+
+    Same computation as GEARS's ``evaluate`` (model in eval mode, no gradients,
+    truth = ``batch.y``), but it keeps one running sum per perturbation instead of
+    every cell's prediction, so memory does not grow with the number of test cells.
+    """
+    import torch
+
+    model.eval()
+    model.to(device)
+    sums = {}
+    with torch.no_grad():
+        for batch in loader:
+            batch.to(device)
+            p = model(batch).cpu().double().numpy()
+            t = batch.y.cpu().double().numpy()
+            for i, c in enumerate(batch.pert):
+                if c not in sums:
+                    sums[c] = [np.zeros(p.shape[1]), np.zeros(p.shape[1]), 0]
+                sums[c][0] += p[i]; sums[c][1] += t[i]; sums[c][2] += 1
+    conds = sorted(sums)
+    n = np.array([sums[c][2] for c in conds])
+    pred = np.stack([sums[c][0] for c in conds]) / n[:, None]
+    truth = np.stack([sums[c][1] for c in conds]) / n[:, None]
+    return conds, pred, truth, n
+
+
 def peak_ram_gb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2  # Linux: kB
 
@@ -117,7 +179,6 @@ def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
     """
     import torch
     from gears import GEARS
-    from gears.inference import evaluate
 
     rid = run_id(seed, frac) if split_override is None else f"smoke_seed{seed}"
     run_dir = Path(out_dir) / rid
@@ -150,24 +211,24 @@ def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
 
     # train without GEARS's own test analysis: hide the test loader during training
     test_loader = model.dataloader.pop("test_loader")
+    gc.collect()
     t_train = time.time()
-    model.train(epochs=epochs, lr=GEARS_DEFAULTS["lr"])
+    with _light_train_evaluation(model.dataloader["train_loader"]):
+        model.train(epochs=epochs, lr=GEARS_DEFAULTS["lr"])
     train_s = time.time() - t_train
     model.dataloader["test_loader"] = test_loader
 
     # test predictions: mean over the cells of each perturbation
-    res = evaluate(test_loader, model.best_model, False, device)
-    conds = sorted(set(res["pert_cat"]))
-    idx = {c: np.where(res["pert_cat"] == c)[0] for c in conds}
+    conds, pred_mean, truth_mean, n_cells = mean_predictions(test_loader, model.best_model, device)
     adata = pert_data.adata
     X = adata.X
     ctrl_mean = np.asarray(X[(adata.obs["condition"] == CTRL).values].mean(axis=0)).ravel()
     np.savez_compressed(
         run_dir / "predictions.npz",
         conditions=np.asarray(conds, dtype=str),
-        pred_mean=np.stack([res["pred"][idx[c]].mean(0) for c in conds]).astype(np.float32),
-        truth_mean=np.stack([res["truth"][idx[c]].mean(0) for c in conds]).astype(np.float32),
-        n_cells=np.array([len(idx[c]) for c in conds]),
+        pred_mean=pred_mean.astype(np.float32),
+        truth_mean=truth_mean.astype(np.float32),
+        n_cells=n_cells,
         ctrl_mean=ctrl_mean.astype(np.float32),
         gene_ids=np.asarray(adata.var_names, dtype=str), gene_names=np.asarray(adata.var["gene_name"], dtype=str),
     )

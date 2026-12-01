@@ -274,6 +274,10 @@ This follows the agreed design (sample perturbations, recompute the groups), but
   - `PertData.load` peaked at 13.6 GB locally. Colab has 12.7 GB.
   - Cause: the data file stores the raw counts as a dense 1.8 GB layer that GEARS never uses.
   - Fix: we drop it right after reading. The rest is the cell graphs (+7.7 GB).
+- **RAM crash on Colab during training (2026-12-02, seed 1, epoch 2).**
+  - After every epoch `GEARS.train()` scores the model on the **whole training set** (~50,000 cells × 5,045 genes, kept in Python lists): ~4 GB on top of the ~9.5 GB of data. Epoch 1 fit; epoch 2 crashed the 12.7 GB runtime. The local smoke test did not catch it because its training set was tiny.
+  - Fix: during training, that per-epoch *training* score uses 100 random batches (3,200 cells). It is only printed; model selection uses the **validation** score, which is unchanged. The training itself is unchanged too (the shuffled loader draws the same random numbers either way).
+  - Same risk for the final test predictions (~25,000 cells): they are now summed per perturbation batch by batch (`mean_predictions`), checked against GEARS's `evaluate` on the smoke test.
 - **pandas/scipy compatibility.** GEARS indexes a sparse matrix with a pandas Series, which current scipy rejects. A two-line patch gives the Series a `nonzero` method; the result is unchanged.
 - **Determinism.** GEARS does not set seeds, so we set them. GPU kernels can still give tiny run-to-run differences.
 
