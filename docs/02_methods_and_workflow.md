@@ -23,7 +23,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
 | 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
-| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 main runs (100 %) started 2026-12-01; scaling runs wait for decision B3 | §5 |
+| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 main runs (100 %) running 2026-12-02; scaling runs next (decision B3 taken) | §5 |
 | 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
 | 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
 
@@ -107,12 +107,14 @@ All metrics are computed on **Δ, never on raw expression**.
 - **DE genes:** Wilcoxon rank-sum test (scanpy `rank_genes_groups`), each perturbation vs control, with Benjamini–Hochberg correction. The GEARS precomputed lists use a t-test (confirmed in the code), so we use our own Wilcoxon lists for all methods (team decision 2026-11-27). `A+ctrl` and `ctrl+A` are pooled before computing Δ and DE (team decision 2026-11-29; `virtual_cells.data.canonical_condition`). The DE lists for the metrics are `DATA_DIR/derived/de_wilcoxon_pooled.csv.gz` (236 perturbations, computed with `virtual_cells.de.wilcoxon_de` in notebook §2C); 5 of them have fewer than 20 significant DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The per-label cache `de_wilcoxon_all.csv.gz` is descriptive only.
 - Results are reported **per difficulty group** (§4), as mean ± s.d. over the seeds.
 
-## 8. Extra experiment: scaling with the number of training perturbations
-- Train on 25 / 50 / 100 % of the **training perturbations**, keeping all the cells of each one. The subsets are nested (25 % ⊂ 50 % ⊂ 100 %).
+## 8. Extra experiment: scaling with the number of training combinations
+- **Decision (team, 2026-12-02, option c):** keep **all training singles** and train on 25 / 50 / 100 % of the **training pairs**, keeping all the cells of each perturbation. The pair subsets are nested (25 % ⊂ 50 % ⊂ 100 %), one random order per seed (`virtual_cells.split.scaling_subset`).
+  - *Why:* sampling all training perturbations (the original plan) also removes singles, so test pairs move from "0 unseen" to "1/2 unseen" and the 0-unseen group empties at 25 % (found in Step 4, see Development). Keeping the singles keeps every difficulty group identical across fractions, so only the amount of combinatorial training data changes.
+  - *Cost (state in the report):* the experiment measures generalisation as a function of the number of **combinations** seen, not of the number of perturbed genes. At 25 %, training still has 76–78 of 100–107 perturbations (all singles + ~9 pairs).
   - *Why perturbations and not cells:* our question is about generalisation to unseen perturbations, so the number of perturbations seen is the variable that matters. Keeping cells per perturbation fixed avoids mixing the two effects (supervisor's feedback).
 - **Validation and test stay identical** in every run. 3 seeds per subset.
-- **Difficulty groups are recomputed for each subset.** Removing training perturbations can turn a "0 unseen" test pair into a "1 unseen" one. We report how many test perturbations fall in each group for each subset, and we compare results within the same group.
-- ⚠️ *Found in Step 4:* with this sampling the 0-unseen group shrinks to 0–3 pairs at 25 % (Development, Step 4). Subsampling method to be confirmed by the team before the 50 % / 25 % GEARS runs.
+- **Difficulty groups:** still recomputed for each subset (`results/baselines/test_groups_per_subset.csv`); with this sampling they are identical across fractions (checked by a test).
+- The additive and matching-mean baselines use only singles, so they do not change with the fraction; perturbed mean does.
 
 ## 9. Limitations (for the report)
 Kept in one place only: [01_development.md](01_development.md), Report notes 2026-11-29, with suggested report wording.

@@ -61,17 +61,21 @@ def test_gene_seen_only_in_a_training_pair_counts_as_unseen():
     check_split(split)
 
 
-def test_scaling_subsets_are_nested_and_keep_val_test():
-    split = toy_split()
-    sub25, sub50, sub100 = (scaling_subset(split, f, seed=1) for f in (0.25, 0.5, 1.0))
+def test_scaling_subsets_keep_singles_and_nest_pairs():
+    split = {**toy_split(), "F+ctrl": "train", "G+ctrl": "train",
+             "B+C": "train", "F+G": "train", "A+F": "train"}   # 4 training pairs
+    subs = {f: scaling_subset(split, f, seed=1) for f in (0.25, 0.5, 1.0)}
     train = lambda d: {c for c, s in d.items() if s == "train"}
-    assert train(sub25) <= train(sub50) <= train(sub100) == train(split)
-    for sub in (sub25, sub50):
+    pairs = lambda d: {c for c in train(d) if "ctrl" not in c}
+    assert pairs(subs[0.25]) <= pairs(subs[0.5]) <= pairs(subs[1.0]) == pairs(split)
+    assert [len(pairs(subs[f])) for f in (0.25, 0.5)] == [1, 2]
+    for sub in subs.values():
+        # all training singles (both labels) and ctrl kept; validation and test unchanged
+        assert train(sub) - pairs(sub) == train(split) - pairs(split)
         assert {c: s for c, s in sub.items() if s != "train"} == {c: s for c, s in split.items() if s != "train"}
-        assert sub["ctrl"] == "train"
         check_split(sub)
-        # the two labels of A stay together
-        assert ("A+ctrl" in sub) == ("ctrl+A" in sub)
+        # difficulty groups do not change with the fraction
+        assert difficulty_groups(sub, "test") == difficulty_groups(split, "test")
 
 
 def test_gears_split_keeps_both_labels_together_and_is_order_independent():

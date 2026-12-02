@@ -241,7 +241,7 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 | (b) sample genes | a gene's single **and** its pairs go in or out together | still shifting: removing a gene still moves its pairs to 1/2-unseen | conceptually clean but does not fix the problem |
 | (c) keep all singles, subsample only the pairs | the training singles (68 per seed) stay at every fraction; only the training pairs (32–39 per seed) are reduced | groups stay **stable** across 100/50/25 % | the varied quantity is "how many combinations", not "how many genes" — a narrower claim; at 25 % training still has ~77 of 107 perturbations (68 singles + ~9 pairs), so the fractions refer to pairs only |
 
-**Suggested answer: (c).**
+**Suggested answer: (c).** → **Decided by the team on 2026-12-02: (c).** Implemented the same day (agent): `scaling_subset` keeps all training singles and samples the training pairs (nested, one order per seed); test `test_scaling_subsets_keep_singles_and_nest_pairs`. Baselines rerun: the groups are now identical at 100 / 50 / 25 % (e.g. seed 1: 15 / 44 / 12 / 26), with 107 / 88 / 78 training perturbations for seed 1.
 - It keeps the four difficulty groups comparable across fractions, so the only thing that changes is the amount of training data — the variable the research question is about. Validation and test stay fixed as before.
 - (a) does not answer the question for the 0-unseen group: with 0–3 pairs there is nothing to plot. (b) has the same drift as (a).
 - Honest cost, to state in the report: *"we subsample combinatorial perturbations only, keeping all single perturbations in training, so that test difficulty groups remain comparable across data fractions."* The experiment then measures generalisation as a function of the number of **combinations** seen, not of the number of perturbed genes seen.
@@ -251,17 +251,17 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 - ☐ the baselines use training perturbations only (`predict_baselines`, and its test);
 - ☐ compute one number by hand: e.g. the additive prediction of one 0-unseen pair = Δ_A + Δ_B from `delta`;
 - ☐ the metric definitions in `metrics.py` match §7 of the methods (and the assumptions above);
-- ☐ decide the scaling subsampling (a / b / c above).
+- ☑ decide the scaling subsampling (a / b / c above): **(c)**, team, 2026-12-02. Still to write in the Human Feedback: why.
 
 ## Step 5 – GEARS training (code ready 2026-12-01; runs pending)
 **What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
 - **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
 - **Restart:** a finished run is skipped, so an interrupted session can be restarted.
-- **Who runs what** (updated 2026-12-01): Marco runs the 3 main runs (seeds 1–3 × 100 %) first; they do not depend on the scaling decision. The 50 % and 25 % runs wait for decision B3 (Step 4) and are shared among the team afterwards. Instructions for the team: guide in the shared Drive folder.
+- **Who runs what** (updated 2026-12-02): Marco runs the 3 main runs (seeds 1–3 × 100 %, ~80 min each on a T4). The 6 scaling runs (seeds 1–3 × 50 / 25 %) are shared among the other three members. Instructions: guide in the shared Drive folder.
 
 **How a run works:**
 - **Split:** GEARS's `custom` split, loaded from our `results/splits/split_seed*.json`.
-- **Scaling subsets:** `scaling_subset` keeps a fraction of the training perturbations. It samples on pooled labels, with one random order per seed, so the subsets are nested; validation and test stay the same.
+- **Scaling subsets:** `scaling_subset` keeps all training singles and a fraction of the training pairs (option c, decided 2026-12-02), with one random order per seed, so the subsets are nested; validation and test stay the same.
 - **Seeds:** Python, NumPy and torch are seeded with the run's seed. GEARS does not do this itself.
 - **Hyperparameters:** cell-gears 0.1.2 defaults (hidden 64, 20 epochs, lr 1e-3, batch 32). GEARS keeps the epoch with the lowest validation MSE on its top-20 DE genes.
 - **Predictions:** the test predictions are averaged over the cells of each perturbation. GEARS's own test analysis is skipped; we compute our metrics in Step 6.
@@ -437,6 +437,10 @@ Material for the report, in date order. Each note says which report section it i
 - First results (100 %, strong genes): additive Pearson 0.98 / MSE 0.057 on the 0-unseen pairs; perturbed mean Pearson 0.55–0.70 / MSE 0.24–0.57 on the other groups. Full table: `results/baselines/summary_main.csv`.
 - Suggested sentence: *"On double perturbations whose single perturbations were both seen in training, the additive baseline already explains most of the response (Pearson 0.98 on the top-20 DE genes), so this group mainly tests whether GEARS captures non-additive interactions."*
 - Scaling: with 25 % of the training perturbations, the 0-unseen group has 0–3 test pairs (see Development, Step 4). Whatever the team decides, the report must give the group sizes per subset.
+
+## 2026-12-02 – Scaling design (Methods, Limitations)
+- Team decision: the scaling experiment keeps all training singles and subsamples the training pairs (25 / 50 / 100 %), because sampling all perturbations emptied the 0-unseen group (0–3 pairs at 25 %).
+- Suggested sentence: *"To keep the test difficulty groups comparable across data fractions, we subsampled only the combinatorial (double) training perturbations and kept all single perturbations; the experiment therefore measures how performance depends on the number of training combinations, not on the number of perturbed genes."*
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.

@@ -135,19 +135,24 @@ def group_table(split: dict, subgroups: dict, which: str = "test") -> pd.DataFra
 
 
 def scaling_subset(split: dict, frac: float, seed: int) -> dict:
-    """Keep a fraction of the **training perturbations**; validation and test unchanged.
+    """Scaling experiment: keep all training singles and a fraction of the training **pairs**.
 
-    Sampling is on pooled perturbations (``A+ctrl`` and ``ctrl+A`` stay together)
-    with one fixed random order per seed, so the subsets are nested
-    (25 % ⊂ 50 % ⊂ 100 %). ``ctrl`` is always kept. All cells of a kept
-    perturbation are kept. Removed training labels are dropped from the split.
+    Team decision 2026-12-02 (option c, docs/01_development.md Step 4): sampling all
+    training perturbations would also remove singles, and test pairs would move from
+    "0 unseen" to "1/2 unseen" (the 0-unseen group empties at 25 %). Keeping every
+    training single keeps the difficulty groups identical across fractions, so only
+    the number of training combinations changes.
+
+    Pairs are sampled with one fixed random order per seed, so the subsets are nested
+    (25 % ⊂ 50 % ⊂ 100 %). ``ctrl``, validation and test are unchanged. All cells of
+    a kept perturbation are kept. Removed training pairs are dropped from the split.
     """
     import numpy as np
 
     if not 0 < frac <= 1:
         raise ValueError("frac must be in (0, 1]")
-    train = sorted({canonical_condition(c) for c, s in split.items() if s == "train" and c != CTRL})
-    order = np.random.default_rng(seed).permutation(len(train))
-    keep = {train[i] for i in order[:int(round(frac * len(train)))]}
+    pairs = sorted({c for c, s in split.items() if s == "train" and c != CTRL and condition_class(c) == "pair"})
+    order = np.random.default_rng(seed).permutation(len(pairs))
+    keep = {pairs[i] for i in order[:int(round(frac * len(pairs)))]}
     return {c: s for c, s in split.items()
-            if s != "train" or c == CTRL or canonical_condition(c) in keep}
+            if s != "train" or c == CTRL or condition_class(c) == "single" or c in keep}

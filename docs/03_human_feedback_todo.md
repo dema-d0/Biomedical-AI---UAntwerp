@@ -13,7 +13,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 
 | # | What | Blocks | Where to check | Where to write |
 |---|---|---|---|---|
-| B3 | **Scaling subsampling:** with the agreed sampling (by perturbation) the 0-unseen test group shrinks to 0–3 pairs at 25 %. Keep it (a), sample genes (b), or keep all singles and subsample pairs (c)? | GEARS **scaling** runs (50 %, 25 %): they use these subsets and would have to be redone. The 100 % runs are not blocked. | Step 4 *Finding* in [01_development.md](01_development.md); `results/baselines/test_groups_per_subset.csv` | ☐ in Step 4 *Checks* + Human Feedback "about Step 4" |
+| – | none open | | | |
 
 ## 🟡 Before the report
 
@@ -31,6 +31,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 | R11 | **Baselines and metrics:** read `predict_baselines` and `perturbation_metrics`, run `pytest`, check one additive prediction by hand, confirm the 3 metric assumptions (strong = top-20 by rank; Δ = 0 counts as wrong sign; Jaccard 0 for no change). | `src/virtual_cells/baselines.py`, `metrics.py`; Step 4 in [01_development.md](01_development.md) | ☐ in Step 4 *Checks* + Human Feedback "about Step 4" |
 
 ## Done
+- 2026-12-02 – B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. Still to write in the Human Feedback "about Step 4": why this choice.
 - 2026-12-01 – Steps 1–2 checks (preprocessing, labels, controls, DE genes, `summary.csv`), ticked in [01_development.md](01_development.md).
 - 2026-12-01 – Authors filled in the README.
 - 2026-12-01 – R7: agent note removed from the 2026-11-27 feedback.
