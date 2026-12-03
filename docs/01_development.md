@@ -253,11 +253,11 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 - ☐ the metric definitions in `metrics.py` match §7 of the methods (and the assumptions above);
 - ☑ decide the scaling subsampling (a / b / c above): **(c)**, team, 2026-12-02. Still to write in the Human Feedback: why.
 
-## Step 5 – GEARS training (code ready 2026-12-01; runs pending)
+## Step 5 – GEARS training (code 2026-12-01; all 9 runs done 2026-12-03)
 **What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
 - **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
 - **Restart:** a finished run is skipped, so an interrupted session can be restarted.
-- **Who runs what** (updated 2026-12-02): Marco runs the 3 main runs (seeds 1–3 × 100 %, ~80 min each on a T4). The 6 scaling runs (seeds 1–3 × 50 / 25 %) are shared among the other three members. Instructions: guide in the shared Drive folder.
+- **Who runs what** (updated 2026-12-02): seed 1 × 100 % done by Marco (72 min, peak RAM 10.8 GB on a T4). Marco's free Colab GPU quota then ran out (seed 2 interrupted). New plan: Sebastián `(2, 1.0), (1, 0.5)`; Inas `(3, 1.0), (2, 0.5)`; Younes `(3, 0.5), (1, 0.25)`; Marco `(2, 0.25), (3, 0.25)` when his quota is back. Instructions: guide in the shared Drive folder.
 
 **How a run works:**
 - **Split:** GEARS's `custom` split, loaded from our `results/splits/split_seed*.json`.
@@ -290,15 +290,46 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 - `predictions.npz` has the expected shapes: 3 test perturbations × 5,045 genes, plus control mean and cell counts;
 - the test groups were recomputed correctly.
 
-It only proves that the pipeline works; the numbers mean nothing after 1 epoch on 5 perturbations. Time on a T4 is still unknown.
+It only proves that the pipeline works; the numbers mean nothing after 1 epoch on 5 perturbations.
+
+**Runs done (2026-12-02 → 03).** All 9 runs finished on Colab T4s, run by the four of us (Marco also with a second Google account when his quota ran out). Training time **59–72 min** per run (100 %: 69–72 min; 50 %: 62–64; 25 %: 59–61), peak RAM 8.6–10.9 GB. Table: `results/evaluation/gears_runs.csv`.
+- **Problems on the way:** free GPU quota ran out (→ runs reassigned); twice a session silently fell back to CPU (~40× slower; seen in the *Resources* panel: no "GPU RAM"), stopped and restarted on a T4; a Google account without the Drive shortcut wrote to a new empty `virtual_cells` folder and GEARS tried to re-download the data (stopped). None of these runs was kept.
+- **Agent check of every run (2026-12-03),** before copying it into the repo: split identical to `results/splits`, test perturbations = test set, genes = data genes, no NaN, true means = cell means recomputed from the data (max error ~7e-6), 20 epochs on a Tesla T4, code commit `33550aa` (seed 1 × 100 % used `2cb037f`, identical at 100 %: the option (c) change only affects 50 / 25 %).
+- **In the repo:** `results/gears/<run>/meta.json` + `predictions.npz` (28 MB in all). `model.pt` stays on Drive; `split.pkl` is not needed (identical to the repo split).
 
 **Checks for the team:**
 - ☐ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
 - ☐ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
 
-## Step 6 – Evaluation and scaling
-- ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists.
+## Step 6 – Evaluation and scaling (done 2026-12-03, agent; team check pending)
+**What.** [notebooks/05_evaluation.ipynb](../notebooks/05_evaluation.ipynb) scores the 9 GEARS runs with the same Δ, DE gene groups and metric code as the baselines, and compares them per difficulty group, per gene group and per fraction. CPU only, ~10 s after loading the data. Outputs: `results/evaluation/`.
+
+**How.**
+- `virtual_cells.evaluate.pooled_deltas`: GEARS stores mean predicted / true expression per test **label**; the two labels of a single (`A+ctrl`, `ctrl+A`) are combined weighted by their cells, then Δ = mean − control mean (tested in `tests/test_evaluate.py`).
+- Checks per run (asserts): test perturbations = split test set = baseline test set; same genes; **true Δ of GEARS = Δ from the data** (max error 1e-5), so GEARS and baselines are scored against the same truth.
+- Difficulty groups recomputed from each run's training set (as for the baselines).
+- **Assumption (agent, to confirm):** the reference baselines for "GEARS's advantage" were fixed from the method (§6), not picked from results: perturbed mean in every group, additive for 0-unseen pairs. The advantage is a paired difference on the same perturbations.
+
+**Results (100 %, mean ± s.d. over 3 seeds).** Full tables: `results/evaluation/summary_main.csv`, `advantage_by_group.csv`.
+
+| Group (n) | MSE strong: GEARS / perturbed mean / additive | Pearson all genes: GEARS / perturbed mean / additive |
+|---|---|---|
+| 0 unseen (13) | 0.146 / 0.567 / **0.057** | 0.70 / 0.60 / **0.93** |
+| 1 unseen (49) | **0.236** / 0.514 / – | **0.58** / 0.55 / – |
+| 2 unseen (13) | **0.367** / 0.517 / – | 0.50 / **0.58** / – |
+| single unseen (26) | **0.222** / 0.243 / – | 0.43 / **0.50** / – |
+
+- **Research question: yes, the advantage shrinks.** GEARS − perturbed mean on MSE strong: 0.42 → 0.28 → 0.15 → 0.02 (0 / 1 / 2 unseen / single). On Pearson over all genes GEARS is ahead only for 0 and 1 unseen, behind for 2 unseen and singles.
+- **Additive beats GEARS on the 0-unseen pairs** on every metric.
+- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean (0.0039 vs 0.0006), the same in every group. In seed 1, ~72 % of it is a per-gene offset shared by all test perturbations (mean predicted Δ +0.031 vs true +0.003). The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
+- **Scaling: GEARS is almost flat** across 25 / 50 / 100 % of the training pairs (only 1 unseen improves, MSE strong 0.27 → 0.24); additive is flat by construction.
+- Gene groups: GEARS improves over perturbed mean on the **weak** genes for 0 and 1 unseen (Pearson 0.80 vs 0.67; 0.70 vs 0.62), not for 2 unseen and singles.
+
+**Checks for the team:**
+- ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists (read `05_evaluation.ipynb` §1–2 and `evaluate.py`; run `pytest`).
 - ☐ Scaling: the test set is fixed, the subsets are nested, and the groups are recomputed for each subset.
+- ☐ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
+- ☐ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
 
 ---
 
@@ -348,6 +379,9 @@ _TO BE FILLED BY THE TEAM_
 _TO BE FILLED BY THE TEAM_
 
 ### 2026-12-01 – about Step 5 (GEARS: plan, code and runs)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-12-03 – about Step 6 (evaluation and scaling)
 _TO BE FILLED BY THE TEAM_
 
 ---
@@ -441,6 +475,13 @@ Material for the report, in date order. Each note says which report section it i
 ## 2026-12-02 – Scaling design (Methods, Limitations)
 - Team decision: the scaling experiment keeps all training singles and subsamples the training pairs (25 / 50 / 100 %), because sampling all perturbations emptied the 0-unseen group (0–3 pairs at 25 %).
 - Suggested sentence: *"To keep the test difficulty groups comparable across data fractions, we subsampled only the combinatorial (double) training perturbations and kept all single perturbations; the experiment therefore measures how performance depends on the number of training combinations, not on the number of perturbed genes."*
+
+## 2026-12-03 – GEARS results and compute (Methods, Results, Discussion)
+- Compute: 9 runs on free Colab T4s, 59–72 min of training each, peak RAM ≤ 10.9 GB (`results/evaluation/gears_runs.csv`).
+- Main result: GEARS beats the perturbed-mean baseline on the top-20 DE genes, and the margin shrinks from 0 to 1 to 2 unseen genes and is near zero for unseen single genes. On Pearson over all genes GEARS is worse than perturbed mean for 2-unseen pairs and unseen singles. For pairs of seen genes the additive baseline beats GEARS on every metric.
+- Scaling: with all singles kept, 25 → 100 % of the training pairs barely changes GEARS.
+- Unexpected: a per-gene offset in GEARS's predictions on non-responsive genes (Development, Step 6); explain or state as a limitation.
+- Suggested sentence: *"GEARS outperformed the perturbed-mean baseline on the strongest responding genes, but its advantage decreased steadily as test perturbations became less similar to training ones (from 0.42 to 0.02 MSE units from seen-gene pairs to unseen single genes), and for pairs of genes seen individually in training a simple additive model was better on every metric."*
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.

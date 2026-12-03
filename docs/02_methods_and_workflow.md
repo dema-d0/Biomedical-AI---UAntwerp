@@ -23,8 +23,8 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
 | 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
-| 5 | GEARS training (3 seeds + scaling) | Models + predictions, training times | 🟡 main runs (100 %) running 2026-12-02; scaling runs next (decision B3 taken) | §5 |
-| 6 | Evaluation + scaling experiment | Tables and figures per difficulty group and gene group | ⬜ | §7–8 |
+| 5 | GEARS training (3 seeds + scaling) | `results/gears/` (predictions + run info), training times | ✅ 9 runs done 2026-12-03 (team check pending) | §5 |
+| 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/` | ✅ 2026-12-03 (team check pending) | §7–8 |
 | 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
 
 Why the baselines come before GEARS: they force us to understand Δ and the data, and they give a reference number right away. If GEARS does worse than the "no change" baseline, there is a bug.
@@ -72,7 +72,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Hyperparameters:** the defaults of `cell-gears` 0.1.2, read from the code: hidden_size 64, 1 GO-GNN layer, decoder_hidden_size 16, 20 neighbours per graph, co-expression threshold 0.4, direction_lambda 0.1, uncertainty off; 20 epochs, lr 1e-3, weight_decay 5e-4. GEARS selects the epoch with the lowest validation MSE on the top-20 DE genes (its t-test lists).
 - **Model selection** on validation. **3 seeds**, or 5 if training is fast (5 matches the 5 splits of the paper).
   - *Why 3:* the minimum for reporting mean ± standard deviation within the budget of a free Colab GPU.
-- **Compute:** one GPU (Google Colab T4) per run; the team runs in parallel on 4 accounts, results in a shared Drive folder (decision 2026-12-01). We expect ≤ ~1 h per run; to be measured and reported. RAM: `PertData.load` peaked at 13.6 GB because of an unused dense raw-count layer; we drop it on load (`virtual_cells.gears_run.load_pert_data`), which brings it under Colab's 12.7 GB.
+- **Compute:** one GPU (Google Colab T4) per run; the team runs in parallel on 4 accounts, results in a shared Drive folder (decision 2026-12-01). Measured: 59–72 min of training per run on a T4, peak RAM ≤ 10.9 GB (`results/evaluation/gears_runs.csv`). RAM: `PertData.load` peaked at 13.6 GB because of an unused dense raw-count layer; we drop it on load (`virtual_cells.gears_run.load_pert_data`), which brings it under Colab's 12.7 GB.
 - **Implementation (2026-12-01):** `notebooks/03_gears.ipynb` + `virtual_cells.gears_run`: GEARS `custom` split from our JSON files; co-expression graph rebuilt from each run's training cells (GEARS's cache file is made unique per run and deleted first, otherwise runs with the same seed would share a graph); seeds fixed for Python/NumPy/torch; test predictions averaged per perturbation and saved; GEARS's built-in test analysis skipped.
 
 ## 6. Baselines
@@ -106,6 +106,7 @@ All metrics are computed on **Δ, never on raw expression**.
   - *Why:* the supervisor warned that the top-20 alone over-weights large changes, and all genes together are dominated by genes that do not move. The "weak" group tests whether a model captures small but significant changes.
 - **DE genes:** Wilcoxon rank-sum test (scanpy `rank_genes_groups`), each perturbation vs control, with Benjamini–Hochberg correction. The GEARS precomputed lists use a t-test (confirmed in the code), so we use our own Wilcoxon lists for all methods (team decision 2026-11-27). `A+ctrl` and `ctrl+A` are pooled before computing Δ and DE (team decision 2026-11-29; `virtual_cells.data.canonical_condition`). The DE lists for the metrics are `DATA_DIR/derived/de_wilcoxon_pooled.csv.gz` (236 perturbations, computed with `virtual_cells.de.wilcoxon_de` in notebook §2C); 5 of them have fewer than 20 significant DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The per-label cache `de_wilcoxon_all.csv.gz` is descriptive only.
 - Results are reported **per difficulty group** (§4), as mean ± s.d. over the seeds.
+- **GEARS's advantage** (Step 6) = paired difference, on the same test perturbations, between GEARS and a reference baseline fixed in advance: perturbed mean in every group, additive for 0-unseen pairs. GEARS predictions are pooled like the truth (`virtual_cells.evaluate`).
 
 ## 8. Extra experiment: scaling with the number of training combinations
 - **Decision (team, 2026-12-02, option c):** keep **all training singles** and train on 25 / 50 / 100 % of the **training pairs**, keeping all the cells of each perturbation. The pair subsets are nested (25 % ⊂ 50 % ⊂ 100 %), one random order per seed (`virtual_cells.split.scaling_subset`).
