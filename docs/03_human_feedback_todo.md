@@ -14,7 +14,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 |---|---|---|---|
 | **A – biology and interpretation** | biomedical / biotech members | R1, R2, R13, R14 (findings 1, 3, 4), R15 (wording), R16 | Read the explanation in [01_development.md](01_development.md) and the figures or tables named in the row. Does it make biological sense? Would we defend it to the professor? No code needed: CSV files open in Excel, figures are PNGs in `figures/`. |
 | **B – code** | the computer scientist | R3, R5, R9, R11, R12, R14 (findings 6–10, b1–b4), R15 (method) | Read the function named in the row, run `make test`, check one number by hand. |
-| **C – runs and logistics** | whoever did it | R4, R8 (EDA on Colab), R10 (who ran which GEARS run), R6 (author of the 2026-11-30 feedback) | Write down facts: what ran, where, how long. |
+| **C – runs and logistics** | whoever did it | R4, R8 (EDA on Colab), R10 (who ran which GEARS run), R6 (author of the 2026-11-30 feedback), R17 (repo access for the professor) | Write down facts: what ran, where, how long. |
 
 Also still open (see *Done*): write **why** we chose seeds 1–3 (B1, Step 3), the GPU plan (B2, Step 5) and option (c) for scaling (B3, Step 4).
 
@@ -26,7 +26,7 @@ Also still open (see *Done*): write **why** we chose seeds 1–3 (B1, Step 3), t
    - under *Human Feedback*, at the heading named in the row, replace `_TO BE FILLED BY THE TEAM_` with 3–6 lines (template below);
    - here, move the row to *Done* with the date and your initials.
 4. If you **disagree** or find a mistake, write it in the feedback and tell Marco: the agent fixes it in the next session. Do not change code without telling the others.
-5. Pull before editing (several of us edit the same files); commit with a clear message, e.g. `Human feedback R12`.
+5. Pull before editing (several of us edit the same files); if you ran a notebook, run `make test` before committing (it also catches local folders in saved outputs); commit with a clear message, e.g. `Human feedback R12`.
 
 **Template** (in English, your own words; say what *you* did, not what the agent did; one verified number or example beats a long text; if you could not check something, say so and why):
 ```
@@ -61,6 +61,7 @@ Correction: none.
 | R14 | **Critical reviews (Step 7):** two reviews by Copilot in a separate chat, 2026-12-03 (10 findings + 4 minor b1–b4; no bug). For each finding, decide fix / state in report / reject, and why. The agent's check and proposal per finding are in the two Step 7 tables. | [reviews/review1_report.md](reviews/review1_report.md), [reviews/review2_report.md](reviews/review2_report.md); Step 7 in [01_development.md](01_development.md) | ☐ in Step 7 + Human Feedback "about Step 7" |
 | R15 | **Uncertainty (review finding 5):** Marco chose to add bootstrap CIs (2026-12-03); the agent implemented them. Check the method (resampling of test perturbations within seed and group, models fixed, no multiple-comparison correction) and the wording for the report. Scientific choice (metrics). | `src/virtual_cells/evaluate.py` (`bootstrap_advantage`), `05_evaluation.ipynb` §5b, `results/evaluation/advantage_bootstrap.csv`; Step 7 in [01_development.md](01_development.md) | Human Feedback "about Step 7" |
 | R16 | **Report figures and restructuring:** look at the 7 report figures (do they show what the text claims? readable for the report?) and check the rule for the examples in fig5 (median GEARS Pearson per group, seed 1). Try `make results` once (local, ~5–10 min) and note the time. | `figures/evaluation/fig1…fig7`, `notebooks/05_evaluation.ipynb` §2b, §5b, §6–7; README *Quick start* | Human Feedback "about the restructuring and the report figures" |
+| R17 | **Submission access:** the repository is **private**, so Prof. Bittremieux cannot open it. Decide: add him as a collaborator (ask for his GitHub username) or make the repo public. Local paths and personal details were removed from the current files on 2026-12-03 (the agent's privacy check). Still visible to anyone with access: the commit author e-mail and older file versions in the git history. A collaborator keeps both private; a public repo exposes them. Optional: tag the submitted commit. | GitHub → repo *Settings* → *Collaborators* (or *Danger zone* → *Change visibility*) | Human Feedback "about the restructuring and the report figures": what you chose and when |
 
 ## Done
 - 2026-12-02 – B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. Still to write in the Human Feedback "about Step 4": why this choice.

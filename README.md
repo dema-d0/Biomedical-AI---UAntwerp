@@ -161,7 +161,8 @@ Every notebook also runs on Google Colab with *Runtime → Run all*. Run them in
 - the split, its leakage checks and the scaling subsets (nested, singles kept, groups unchanged);
 - the baselines and metrics, computed by hand on toy data, and that the baselines refuse test perturbations;
 - the pooling of GEARS predictions;
-- the bootstrap CIs.
+- the bootstrap CIs;
+- that saved notebooks show no local folders (the setup cell hides them).
 
 ## Documentation and use of AI
 | File | Content |

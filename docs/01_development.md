@@ -292,7 +292,7 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 
 It only proves that the pipeline works; the numbers mean nothing after 1 epoch on 5 perturbations.
 
-**Runs done (2026-12-02 → 03).** All 9 runs finished on Colab T4s, run by the four of us (Marco also with a second Google account when his quota ran out). Training time **59–72 min** per run (100 %: 69–72 min; 50 %: 62–64; 25 %: 59–61), peak RAM 8.6–10.9 GB. Table: `results/evaluation/gears_runs.csv`.
+**Runs done (2026-12-02 → 03).** All 9 runs finished on Colab T4s, run by the four of us. Training time **59–72 min** per run (100 %: 69–72 min; 50 %: 62–64; 25 %: 59–61), peak RAM 8.6–10.9 GB. Table: `results/evaluation/gears_runs.csv`.
 - **Problems on the way:** free GPU quota ran out (→ runs reassigned); twice a session silently fell back to CPU (~40× slower; seen in the *Resources* panel: no "GPU RAM"), stopped and restarted on a T4; a Google account without the Drive shortcut wrote to a new empty `virtual_cells` folder and GEARS tried to re-download the data (stopped). None of these runs was kept.
 - **Agent check of every run (2026-12-03),** before copying it into the repo: split identical to `results/splits`, test perturbations = test set, genes = data genes, no NaN, true means = cell means recomputed from the data (max error ~7e-6), 20 epochs on a Tesla T4, code commit `33550aa` (seed 1 × 100 % used `2cb037f`, identical at 100 %: the option (c) change only affects 50 / 25 %).
 - **In the repo:** `results/gears/<run>/meta.json` + `predictions.npz` (28 MB in all). `model.pt` stays on Drive; `split.pkl` is not needed (identical to the repo split).
@@ -385,6 +385,7 @@ Asked by Marco (team plan: human feedback → restructuring → report); done be
 - **README rewritten** in the style of a reference repository suggested by Marco: question and short answer, *Quick start* (read the results / install / reproduce), main results table, design with the leakage safeguards, structure, Colab, reproducibility, limitations.
 - **GEARS training curves: not available** (decided with Marco: state it as a limitation). The per-epoch log was only printed on Colab; `meta.json` has no losses. Getting them would need all runs again (~10 GPU-hours).
 - **Human-feedback guide** moved into `03_human_feedback_todo.md` (who does what, how to write a check, template), so the team has to look at 3 files at most.
+- **Privacy pass before submission (2026-12-03, asked by Marco):** absolute paths of Marco's computer removed from the saved notebook outputs and from the links of `reviews/review1_report.md` (note added at its top; text unchanged); the setup cell of every notebook now calls `virtual_cells.hide_local_paths`, so printed paths and warnings show `<repo>` and `~` however the notebook is run (Jupyter, VS Code, `make`), and `tests/test_privacy.py` fails if a saved notebook shows a home folder (`make test`: 46 tests pass; a full `make results` rerun gave clean outputs and identical tables and figures); one personal detail removed from Step 5. No secrets or tokens were found in the tracked files. Still visible to anyone with access: the commit author e-mail and older file versions in the git history (see R17).
 - ☐ Team: look at the 7 report figures (Human Feedback "about the restructuring and the report figures").
 
 ---
