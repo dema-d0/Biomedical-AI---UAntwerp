@@ -177,5 +177,8 @@ Parts of the code and documentation were written with an AI coding agent (Claude
 - Norman T. M. et al. (2019). Exploring genetic interaction manifolds constructed from rich single-cell phenotypes. *Science* 365, 786–793.
 - Roohani Y., Huang K., Leskovec J. (2024). Predicting transcriptional outcomes of novel multigene perturbations with GEARS. *Nature Biotechnology* 42, 927–935.
 
+## License
+Code: [MIT](LICENSE). Data: Norman et al. (2019), GEO GSE133344, obtained through GEARS; it is not redistributed here (the notebooks download it) and stays under its original terms.
+
 ## Authors
 Marco De Meo · Sebastián Van Dooren · Inas Yachou · Younes Alem
