@@ -25,7 +25,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
 | 5 | GEARS training (3 seeds + scaling) | `results/gears/` (predictions + run info), training times | ✅ 9 runs done 2026-12-03 (team check pending) | §5 |
 | 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/` | ✅ 2026-12-03 (team check pending) | §7–8 |
-| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | ⬜ | §10 |
+| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 prompt ready 2026-12-03, review pending | §10 |
 
 Why the baselines come before GEARS: they force us to understand Δ and the data, and they give a reference number right away. If GEARS does worse than the "no change" baseline, there is a bug.
 

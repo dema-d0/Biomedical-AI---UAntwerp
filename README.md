@@ -9,7 +9,7 @@ We compare GEARS with four simple baselines on four test groups of increasing di
 - double perturbations with 0, 1 or 2 genes unseen in training;
 - unseen single genes.
 
-We also run a scaling experiment with 25 / 50 / 100 % of the training perturbations.
+We also run a scaling experiment with 25 / 50 / 100 % of the training **pairs** (all training singles kept).
 
 The full method, with the reasoning behind each choice, is in [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md).
 
@@ -40,17 +40,53 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 
 ## Repository layout
 ```
-notebooks/          one notebook per workflow step (01_eda, 02_split, 03_gears)
+notebooks/          one notebook per workflow step
+  01_eda            data loading, EDA, DE genes (Wilcoxon)
+  02_split          split by perturbation + leakage checks
+  03_gears          GEARS training (GPU), one run per seed × fraction
+  04_baselines      the four baselines + metrics
+  05_evaluation     GEARS vs baselines, per difficulty group and gene group; scaling
 src/virtual_cells/  helper code used by the notebooks
   data.py           condition labels, Δ (perturbed − control mean), data download
   de.py             differentially expressed genes (Wilcoxon test vs control)
   split.py          train/val/test split by perturbation (GEARS 'simulation') + leakage checks
-  gears_run.py      one GEARS training run (seed, fraction of training perturbations) + saved predictions
+  gears_run.py      one GEARS training run (seed, fraction of training pairs) + saved predictions
+  baselines.py      no change, perturbed mean, matching mean, additive
+  metrics.py        MSE, Pearson (per gene group), sign of the top-20, Jaccard top-20
+  evaluate.py       GEARS predictions → Δ on pooled labels
 tests/              unit tests for src/ (pytest)
-results/            small outputs (figures, CSV tables), committed
+results/            small outputs (figures, CSV tables, GEARS test predictions), committed
+  splits/ eda/ baselines/ gears/<run>/ evaluation/
 docs/               development log + report notes, methods (start at docs/00_README.md)
 requirements.txt    pinned dependencies
 ```
+
+## Reproduce the main results
+
+GEARS training is the only expensive part: 9 runs × 59–72 min on a T4 GPU (~10 GPU-hours, measured in [results/evaluation/gears_runs.csv](results/evaluation/gears_runs.csv)). So the repository contains the **test predictions of every GEARS run** (`results/gears/<run>/predictions.npz` + `meta.json`), and everything else can be recomputed on a laptop CPU. There are three levels:
+
+| Level | What it reproduces | Notebooks | Time | Needs |
+|---|---|---|---|---|
+| **1 – main results (recommended)** | splits, baselines, all tables and figures of the report, from the saved GEARS predictions | 01 → 02 → 04 → 05 | ~5–10 min (01 ~4 min with the download; 02, 04, 05 ~15 s each) | CPU, ≥ 8 GB RAM |
+| 2 – one GEARS run | e.g. seed 1 × 100 %: retrain and compare with the saved predictions | 03 with `MY_RUNS = [(1, 1.0)]` | ~75 min | Colab T4 GPU |
+| 3 – everything | all 9 GEARS runs, then 05 | 03 (all runs), then 05 | ~10 GPU-hours (runs are independent: can be split over several Colab sessions) | Colab T4 GPU |
+
+**Level 1, step by step** (local, after the setup of Option B below; all notebooks run from `notebooks/`):
+```bash
+cd notebooks
+jupyter nbconvert --to notebook --execute --inplace 01_eda.ipynb        # downloads the data, Δ, DE gene lists (Wilcoxon)
+jupyter nbconvert --to notebook --execute --inplace 02_split.ipynb      # splits + leakage checks → results/splits/
+jupyter nbconvert --to notebook --execute --inplace 04_baselines.ipynb  # baselines + metrics → results/baselines/
+jupyter nbconvert --to notebook --execute --inplace 05_evaluation.ipynb # GEARS vs baselines, scaling → results/evaluation/
+pytest ../tests/                                                       # unit tests
+```
+- The order matters: 01 writes the DE lists (`$VC_DATA_DIR/derived/de_wilcoxon_pooled.csv.gz`) that 04 and 05 use; 02 writes the splits that 04, 03 and 05 use.
+- 04 and 05 need no GPU and no GEARS; 05 reads the committed GEARS predictions and checks them first (same test set, same genes, same true Δ as the baselines).
+- 02 uses GEARS's split function, so `cell-gears` must be installed (CPU is enough; see Option B).
+- Expected result: the files in `results/` are regenerated identically; only the `code_commit` field of `results/splits/split_seed*.json` changes (checked 2026-12-03: `git diff` of all CSV files empty after rerunning 02, 04, 05).
+- On Colab, the same notebooks run with *Runtime → Run all* (no GPU needed for 01, 02, 04, 05).
+
+**Level 2–3 (GEARS on a GPU):** open `notebooks/03_gears.ipynb` in Colab with a **T4 GPU** runtime, set `MY_RUNS`, *Run all*. Results go to `MyDrive/virtual_cells/gears_runs/<run>/`; copy `meta.json` and `predictions.npz` into `results/gears/<run>/` and rerun 05. GEARS on a GPU is not bit-for-bit deterministic even with fixed seeds, so a retrained run gives close but not identical numbers.
 
 ## How to run
 
@@ -58,7 +94,7 @@ requirements.txt    pinned dependencies
 1. Open the notebook in Colab: <https://colab.research.google.com/github/dema-d0/Biomedical-AI---UAntwerp/blob/main/notebooks/01_eda.ipynb>
 2. **While the repository is private:**
    - when Colab asks, allow it to access your GitHub account, including private repositories;
-   - create a GitHub fine-grained token with read-only *Contents* access to this repository;
+   - create a GitHub **classic** token with the `repo` scope (fine-grained tokens cannot read a repository owned by another personal account);
    - save the token as a Colab secret named `GITHUB_TOKEN` (key icon in the left sidebar), and turn on *Notebook access*.
 
    The setup cell uses the token only to clone the repository and does not keep it in the clone.
@@ -67,7 +103,7 @@ requirements.txt    pinned dependencies
    - mounts Google Drive and clones this repository;
    - downloads the data once to `MyDrive/virtual_cells/data`. To use another folder, set the environment variable `VC_DATA_DIR`.
 
-The EDA does not need a GPU. The GEARS steps will need a T4 GPU runtime.
+To open another notebook, replace `01_eda` in the link with `02_split`, `03_gears`, `04_baselines` or `05_evaluation`. Only `03_gears` needs a GPU: *Runtime → Change runtime type → T4 GPU*, and before *Run all* check that the *Resources* panel shows "GPU RAM" (Colab may silently give a CPU runtime when no GPU is free).
 
 ### Option B – Local (Linux/macOS, Python 3.11)
 ```bash
@@ -100,13 +136,16 @@ pytest tests/
 The tests check:
 - condition-label parsing and pooling (`A+ctrl` = `ctrl+A`);
 - the Δ computation;
-- the DE-gene function, on small synthetic data where the planted differentially expressed genes must be found.
+- the DE-gene function, on small synthetic data where the planted differentially expressed genes must be found;
+- the split and its leakage checks, the scaling subsets (nested, singles kept, groups unchanged);
+- the baselines and metrics computed by hand on toy data, and that the baselines refuse test perturbations;
+- the pooling of GEARS predictions (`A+ctrl` / `ctrl+A`, weighted by cells).
 
 They need no download and run in a few seconds.
 
 ## Reproducibility
-- Fixed random seed (`SEED = 0`) in every notebook. The package versions are printed in the first cell.
-- Results in `results/` are produced only by the notebooks. To regenerate them, run the notebooks top to bottom.
+- Fixed random seeds: `SEED = 0` for the EDA; splits and GEARS runs use seeds 1, 2, 3 (Python, NumPy and torch seeded per run). The package versions and the code commit are printed in the first cell of each notebook, and each GEARS run stores its commit in `meta.json`.
+- Results in `results/` are produced only by the notebooks; see *Reproduce the main results* above for the order.
 - Split rule: perturbations, not cells, are assigned to train, validation or test. Test perturbations are never used before the final evaluation. This includes graph building, gene selection and normalisation statistics.
 
 ## Documentation

@@ -331,6 +331,12 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 - ☐ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
 - ☐ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
 
+**Reproducibility (2026-12-03).** The README now has *Reproduce the main results*: level 1 (01 → 02 → 04 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
+
+## Step 7 – Critical review (prompt ready 2026-12-03; review pending)
+- Review by an agent in a **separate session**, as the course guidelines ask. The prompt (outside the repo, `REVIEW_PROMPT_step7.md`) makes it read-only, asks it to read the code before the docs, to recompute headline numbers independently, and to investigate the non-responsive offset. Its report goes to `REVIEW_step7_report.md` (outside the repo).
+- ☐ Run the review; record here what it found and what the team did about each finding.
+
 ---
 
 # Human Feedback
@@ -382,6 +388,9 @@ _TO BE FILLED BY THE TEAM_
 _TO BE FILLED BY THE TEAM_
 
 ### 2026-12-03 – about Step 6 (evaluation and scaling)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-12-03 – about Step 7 (critical review)
 _TO BE FILLED BY THE TEAM_
 
 ---
