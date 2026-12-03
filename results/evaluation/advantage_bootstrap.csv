@@ -1,0 +1,23 @@
+reference,metric,kind,comparison,estimate,ci_low,ci_high,share_boot_gt0
+perturbed_mean,mse_strong,advantage,pair_0_unseen,0.42108205017647715,0.3050062360897565,0.5577046499438374,1.0
+perturbed_mean,mse_strong,advantage,pair_1_unseen,0.2781157130770096,0.22233969753016755,0.33757980939134785,1.0
+perturbed_mean,mse_strong,advantage,pair_2_unseen,0.1502055655906299,0.09626346302384932,0.2112448959308584,1.0
+perturbed_mean,mse_strong,advantage,single_unseen,0.02089589284168775,-0.0024459541492571966,0.051249304609693465,0.955
+perturbed_mean,mse_strong,difference between groups,pair_0_unseen − pair_1_unseen,0.14296633709946754,0.011772074012076134,0.28955403554051246,0.9835
+perturbed_mean,mse_strong,difference between groups,pair_0_unseen − pair_2_unseen,0.27087648458584723,0.13895304420475452,0.4184137898934261,1.0
+perturbed_mean,mse_strong,difference between groups,pair_0_unseen − single_unseen,0.4001861573347894,0.2799295345778623,0.5418060901017477,1.0
+perturbed_mean,mse_strong,difference between groups,pair_1_unseen − pair_2_unseen,0.12791014748637972,0.04533392876533732,0.20823532588742805,0.9988
+perturbed_mean,mse_strong,difference between groups,pair_1_unseen − single_unseen,0.25721982023532186,0.19493077147891996,0.32124221201005343,1.0
+perturbed_mean,mse_strong,difference between groups,pair_2_unseen − single_unseen,0.12930967274894214,0.06893361840564065,0.19483173073014567,1.0
+perturbed_mean,pearson_all,advantage,pair_0_unseen,0.09352114302194213,0.034237056755484566,0.15589079582939372,0.9995
+perturbed_mean,pearson_all,advantage,pair_1_unseen,0.02721169675720118,-0.0020070795515249695,0.05665812443367752,0.9658
+perturbed_mean,pearson_all,advantage,pair_2_unseen,-0.08067178975501567,-0.1137199702156485,-0.046580563219908666,0.0
+perturbed_mean,pearson_all,advantage,single_unseen,-0.07457004312131028,-0.10127594732764934,-0.04375443729785504,0.0
+perturbed_mean,pearson_all,difference between groups,pair_0_unseen − pair_1_unseen,0.06630944626474095,-0.0005590838253926454,0.13540744224780246,0.9734
+perturbed_mean,pearson_all,difference between groups,pair_0_unseen − pair_2_unseen,0.1741929327769578,0.10528989289744649,0.24572802325993026,1.0
+perturbed_mean,pearson_all,difference between groups,pair_0_unseen − single_unseen,0.1680911861432524,0.10131639573210151,0.23522928936506665,1.0
+perturbed_mean,pearson_all,difference between groups,pair_1_unseen − pair_2_unseen,0.10788348651221685,0.062686527380578,0.15257276657116062,1.0
+perturbed_mean,pearson_all,difference between groups,pair_1_unseen − single_unseen,0.10178173987851147,0.0597305551240815,0.1419321336297881,1.0
+perturbed_mean,pearson_all,difference between groups,pair_2_unseen − single_unseen,-0.006101746633705385,-0.051454517608315355,0.036926947251565666,0.3933
+additive,mse_strong,advantage,pair_0_unseen,-0.08892972515410642,-0.12480427776249631,-0.05216602690398911,0.0
+additive,pearson_all,advantage,pair_0_unseen,-0.2294594540290238,-0.2596117316756915,-0.20126175402543564,0.0

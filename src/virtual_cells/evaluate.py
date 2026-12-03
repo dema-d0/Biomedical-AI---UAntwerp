@@ -56,3 +56,42 @@ def load_run(run_dir) -> tuple[dict, pd.DataFrame, pd.DataFrame, pd.Series]:
     with np.load(run_dir / "predictions.npz") as z:
         pred, truth, n_cells = pooled_deltas(z)
     return meta, pred, truth, n_cells
+
+
+def bootstrap_advantage(diffs: pd.DataFrame, groups, n_boot: int = 10_000, seed: int = 0,
+                        level: float = 0.95) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Bootstrap confidence intervals of GEARS's paired advantage per difficulty group.
+
+    ``diffs`` has one row per (seed, test perturbation) with columns ``seed``, ``group`` and
+    ``diff`` (GEARS vs reference on that perturbation, > 0 = GEARS better).
+
+    The advantage of a group is the mean over seeds of the mean ``diff`` over its perturbations
+    (the number in ``advantage_by_group.csv``). In each bootstrap replicate the perturbations
+    are resampled with replacement, separately for each seed and group, and the advantage is
+    recomputed. This measures how much the result depends on **which test perturbations** were
+    drawn; the 3 trained models are kept fixed (training noise is shown by the s.d. over seeds).
+
+    Returns (per group: estimate, CI, share of replicates > 0) and (for each pair of groups
+    a, b: advantage(a) − advantage(b), CI, share of replicates > 0).
+    """
+    rng = np.random.default_rng(seed)
+    groups = list(groups)
+    boot = {}
+    for g in groups:
+        per_seed = []
+        for s, d in diffs[diffs.group == g].groupby("seed"):
+            x = d["diff"].to_numpy(float)
+            idx = rng.integers(0, len(x), size=(n_boot, len(x)))
+            per_seed.append(x[idx].mean(axis=1))
+        boot[g] = np.mean(per_seed, axis=0)
+    est = diffs.groupby(["group", "seed"])["diff"].mean().groupby("group").mean()
+    lo, hi = (1 - level) / 2, 1 - (1 - level) / 2
+
+    def row(name, point, b):
+        return {"comparison": name, "estimate": point, "ci_low": np.quantile(b, lo),
+                "ci_high": np.quantile(b, hi), "share_boot_gt0": (b > 0).mean()}
+
+    per_group = pd.DataFrame([row(g, est[g], boot[g]) for g in groups]).rename(columns={"comparison": "group"})
+    between = pd.DataFrame([row(f"{a} − {b}", est[a] - est[b], boot[a] - boot[b])
+                            for i, a in enumerate(groups) for b in groups[i + 1:]])
+    return per_group, between

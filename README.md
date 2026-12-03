@@ -21,6 +21,7 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 | 4 | Baselines (no change, perturbed mean, matching mean, additive) | [notebooks/04_baselines.ipynb](notebooks/04_baselines.ipynb) | ✅ |
 | 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb), [results/gears/](results/gears/) | ✅ 9 runs |
 | 6 | Evaluation + scaling experiment | [notebooks/05_evaluation.ipynb](notebooks/05_evaluation.ipynb), [results/evaluation/](results/evaluation/) | ✅ |
+| 7 | Critical review by a separate agent + bootstrap confidence intervals | [docs/01_development.md](docs/01_development.md) (Step 7), `results/evaluation/advantage_bootstrap.csv` | ✅ review done; team checks pending |
 
 ## Data
 - **Norman et al., *Science* 2019**, "Exploring genetic interaction manifolds constructed from rich single-cell phenotypes" (GEO [GSE133344](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE133344)). It is a Perturb-seq screen with CRISPR activation in the K562 cell line, covering 105 single genes and 131 gene pairs.
@@ -140,13 +141,14 @@ The tests check:
 - the split and its leakage checks, the scaling subsets (nested, singles kept, groups unchanged);
 - the baselines and metrics computed by hand on toy data, and that the baselines refuse test perturbations;
 - the pooling of GEARS predictions (`A+ctrl` / `ctrl+A`, weighted by cells).
+- the bootstrap confidence intervals of GEARS's advantage, on toy data.
 
 They need no download and run in a few seconds.
 
 ## Reproducibility
 - Fixed random seeds: `SEED = 0` for the EDA; splits and GEARS runs use seeds 1, 2, 3 (Python, NumPy and torch seeded per run). The package versions and the code commit are printed in the first cell of each notebook, and each GEARS run stores its commit in `meta.json`.
 - Results in `results/` are produced only by the notebooks; see *Reproduce the main results* above for the order.
-- Split rule: perturbations, not cells, are assigned to train, validation or test. Test perturbations are never used before the final evaluation. This includes graph building, gene selection and normalisation statistics.
+- Split rule: perturbations, not cells, are assigned to train, validation or test. In our pipeline, test perturbations are never used before the final evaluation. This includes graph building, gene selection and normalisation statistics. The one exception is inherited: the GEARS file keeps 5,045 genes that its authors selected on all cells (see *Data* above).
 
 ## Documentation
 | File | Content |

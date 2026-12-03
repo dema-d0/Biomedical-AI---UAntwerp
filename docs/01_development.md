@@ -312,16 +312,18 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 
 **Results (100 %, mean ± s.d. over 3 seeds).** Full tables: `results/evaluation/summary_main.csv`, `advantage_by_group.csv`.
 
-| Group (n) | MSE strong: GEARS / perturbed mean / additive | Pearson all genes: GEARS / perturbed mean / additive |
+| Group (n, mean over seeds) | MSE strong: GEARS / perturbed mean / additive | Pearson all genes: GEARS / perturbed mean / additive |
 |---|---|---|
 | 0 unseen (13) | 0.146 / 0.567 / **0.057** | 0.70 / 0.60 / **0.93** |
 | 1 unseen (49) | **0.236** / 0.514 / – | **0.58** / 0.55 / – |
 | 2 unseen (13) | **0.367** / 0.517 / – | 0.50 / **0.58** / – |
 | single unseen (26) | **0.222** / 0.243 / – | 0.43 / **0.50** / – |
 
+n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 52, 2 unseen 12 / 14 / 13, single 26 (`results/splits/summary.csv`); the table shows the mean (point raised by the Step 7 review).
+
 - **Research question: yes, the advantage shrinks.** GEARS − perturbed mean on MSE strong: 0.42 → 0.28 → 0.15 → 0.02 (0 / 1 / 2 unseen / single). On Pearson over all genes GEARS is ahead only for 0 and 1 unseen, behind for 2 unseen and singles.
 - **Additive beats GEARS on the 0-unseen pairs** on every metric.
-- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean (0.0039 vs 0.0006), the same in every group. In seed 1, ~72 % of it is a per-gene offset shared by all test perturbations (mean predicted Δ +0.031 vs true +0.003). The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
+- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean (0.0039 vs 0.0006), the same in every group. ~72 % of it is a per-gene offset shared by all test perturbations in seed 1 (56 % in seed 2, 66 % in seed 3); share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ on the non-responsive genes of the 100 % test perturbations and r̄_g the mean of r for gene g (recomputed 2026-12-03 after the Step 7 review). Mean predicted Δ on these genes +0.031 / +0.020 / +0.026 vs true +0.003. The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
 - **Scaling: GEARS is almost flat** across 25 / 50 / 100 % of the training pairs (only 1 unseen improves, MSE strong 0.27 → 0.24); additive is flat by construction.
 - Gene groups: GEARS improves over perturbed mean on the **weak** genes for 0 and 1 unseen (Pearson 0.80 vs 0.67; 0.70 vs 0.62), not for 2 unseen and singles.
 
@@ -333,9 +335,29 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 
 **Reproducibility (2026-12-03).** The README now has *Reproduce the main results*: level 1 (01 → 02 → 04 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
 
-## Step 7 – Critical review (prompt ready 2026-12-03; review pending)
-- Review by an agent in a **separate session**, as the course guidelines ask. The prompt (outside the repo, `REVIEW_PROMPT_step7.md`) makes it read-only, asks it to read the code before the docs, to recompute headline numbers independently, and to investigate the non-responsive offset. Its report goes to `REVIEW_step7_report.md` (outside the repo).
-- ☐ Run the review; record here what it found and what the team did about each finding.
+## Step 7 – Critical review (review done 2026-12-03; team triage pending)
+- Review by a **separate agent**: GitHub Copilot (agent mode) in VS Code, new empty chat, started by Marco with `REVIEW_PROMPT_step7.md` (outside the repo: read-only, code before docs, recompute headline numbers, investigate the non-responsive offset). The prompt overrides `CLAUDE.md` so the reviewer would not edit the docs. Report: `Project/Github/REVIEW_step7_report.md` (outside the repo; the prompt's `../` put it one level higher than planned). `git status` clean afterwards: the reviewer changed nothing in the repo.
+- **Reviewer's verdict:** no bug that invalidates a result. Split, pooling, true Δ (max error 7e-6 vs the data), baselines and metrics consistent; 39 tests pass; co-expression per run; scaling subsets nested with singles kept.
+- **Findings and the agent's (Claude Code) check of each.** Fix / state / reject is the team's decision (R14):
+
+| # | Finding (reviewer) | Agent check | Proposed action |
+|---|---|---|---|
+| 1 | HVG selection on all cells contradicts "test data never used for gene selection" | True; already a team decision (2026-11-27) to state it as a limitation. The rule in 02 §3 is about our own code | State it in Methods + Limitations; reword the rule in 02 as "in our pipeline" |
+| 2 | "~72 % offset" has no formula | The number is right (72 % seed 1) but the formula was not written and only seed 1 was given | Done: formula and all 3 seeds added to Step 6 |
+| 3 | "12 perturbations with < 20 significant DE genes" (Human Feedback 2026-11-27) vs 5 in 02 | Both true: 12 on the per-label lists (before pooling `A+ctrl`/`ctrl+A`, 2026-11-29), 5 on the pooled lists used by the metrics (more cells → more power) | Report uses 5; team's text not changed (see Report notes) |
+| 4 | Group n = mean over seeds, not fixed | True | Done: per-seed n added under the Step 6 table |
+| 5 | Trend 0.42 → 0.28 → 0.15 → 0.02 without CI or test | True: 3 seeds, 9–15 perturbations in two groups | Done (Marco asked for it, 2026-12-03): bootstrap CIs in `05` §5b, see below |
+| 6–8 | Groups, reverse pairs, scaling: correct | – | Optional: assert that no pair appears in both orders |
+| 9–10 | Tests miss ties / NaN DE / < 20 significant genes; no test against the real data | True | Optional small tests |
+
+- **Limits of the review** (agent's reading): it did not really audit the GEARS patches and `mean_predictions` (§2 of the prompt), nor that baselines use training Δ only (§3), and it computed no confidence interval. These parts rely on the Step 4–5 checks and the team's checks (R10, R11).
+- **Bootstrap CIs (2026-12-03, decided by Marco, written by the agent).** `evaluate.bootstrap_advantage` + `05_evaluation.ipynb` §5b → `results/evaluation/advantage_bootstrap.csv`. 10,000 replicates; test perturbations resampled within each seed and group; the 3 trained models fixed; seed 0. Added after seeing the results, but it changes no metric, reference or group: it only adds uncertainty to §5. One new unit test (40 pass).
+  - MSE strong vs perturbed mean: 0.42 [0.31, 0.56] → 0.28 [0.22, 0.34] → 0.15 [0.10, 0.21] → 0.02 [−0.002, 0.05]. Every drop between neighbouring groups has a CI above 0 (0 → 1 unseen just: [0.01, 0.29]). Singles: GEARS ≈ perturbed mean.
+  - Pearson all vs perturbed mean: +0.09 [0.03, 0.16] / +0.03 [−0.002, 0.06] / −0.08 [−0.11, −0.05] / −0.07 [−0.10, −0.04].
+  - Additive vs GEARS, 0 unseen: GEARS worse, CIs well below 0 (MSE strong −0.09 [−0.12, −0.05]).
+  - **Assumption (agent):** the CI covers which perturbations are in the test set, not training noise (3 seeds only); no correction for multiple comparisons (22 intervals). State both in the report.
+- **Second review round (requested by Marco):** prompt `REVIEW_PROMPT_step7b.md` (outside the repo) for the parts the first review did not cover: GEARS patches and `mean_predictions`, baselines on training Δ only, the new bootstrap. Report: `REVIEW_step7b_report.md` in the project folder.
+- ☐ Team: decide on each finding (Human Feedback "about Step 7").
 
 ---
 
@@ -491,6 +513,13 @@ Material for the report, in date order. Each note says which report section it i
 - Scaling: with all singles kept, 25 → 100 % of the training pairs barely changes GEARS.
 - Unexpected: a per-gene offset in GEARS's predictions on non-responsive genes (Development, Step 6); explain or state as a limitation.
 - Suggested sentence: *"GEARS outperformed the perturbed-mean baseline on the strongest responding genes, but its advantage decreased steadily as test perturbations became less similar to training ones (from 0.42 to 0.02 MSE units from seen-gene pairs to unseen single genes), and for pairs of genes seen individually in training a simple additive model was better on every metric."*
+
+## 2026-12-03 – After the critical review (Methods, Results, Limitations)
+- Gene selection: the 5,045 genes were selected by the GEARS authors on all cells, test cells included. Our own pipeline uses no test data, but the report must not claim fully held-out preprocessing.
+- DE genes with fewer than 20 significant genes: **5** perturbations on the pooled lists used for the metrics (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The "12" in Human Feedback 2026-11-27 was counted before pooling `A+ctrl`/`ctrl+A`.
+- Group sizes vary by seed (0 unseen 9–15, 2 unseen 12–14): give the range, not "13".
+- Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31–0.56) for pairs of seen genes to 0.15 (0.10–0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, −0.002–0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included (it is shown separately by the s.d. over seeds); (2) 22 intervals are reported without correction for multiple comparisons.
+- Agent development record: example of an independent review by a different agent (Copilot) and how its findings were checked.
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.

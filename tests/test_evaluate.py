@@ -31,3 +31,18 @@ def test_control_among_predictions_is_refused():
     z = fake_npz(["ctrl"], [3], pred=[[0, 0]], truth=[[0, 0]], ctrl=[0, 0])
     with pytest.raises(AssertionError, match="control"):
         pooled_deltas(z)
+
+
+def test_bootstrap_advantage_estimate_and_ci():
+    import pandas as pd
+    from virtual_cells.evaluate import bootstrap_advantage
+    rows = [{"seed": s, "group": "easy", "diff": v} for s in (1, 2) for v in (1.0, 1.2, 0.8, 1.0)]
+    rows += [{"seed": s, "group": "hard", "diff": v} for s in (1, 2) for v in (0.0, 0.0, 0.0, 0.0)]
+    per_group, between = bootstrap_advantage(pd.DataFrame(rows), ["easy", "hard"], n_boot=2000)
+    easy = per_group.set_index("group").loc["easy"]
+    assert easy.estimate == pytest.approx(1.0)
+    assert 0.8 <= easy.ci_low <= 1.0 <= easy.ci_high <= 1.2
+    hard = per_group.set_index("group").loc["hard"]
+    assert hard.ci_low == hard.ci_high == 0 and hard.share_boot_gt0 == 0
+    d = between.iloc[0]
+    assert d.comparison == "easy − hard" and d.estimate == pytest.approx(1.0) and d.share_boot_gt0 == 1

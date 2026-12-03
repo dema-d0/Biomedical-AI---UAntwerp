@@ -25,7 +25,7 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
 | 5 | GEARS training (3 seeds + scaling) | `results/gears/` (predictions + run info), training times | ✅ 9 runs done 2026-12-03 (team check pending) | §5 |
 | 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/` | ✅ 2026-12-03 (team check pending) | §7–8 |
-| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 prompt ready 2026-12-03, review pending | §10 |
+| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 review done 2026-12-03 (Copilot); team triage pending | §10 |
 
 Why the baselines come before GEARS: they force us to understand Δ and the data, and they give a reference number right away. If GEARS does worse than the "no change" baseline, there is a bug.
 
@@ -56,7 +56,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Implementation (2026-12-01):** `virtual_cells.split` runs GEARS's `DataSplitter` (simulation, `train_gene_set_size=0.75`, `combo_seen2_train_frac=0.75`) on the 276 GEARS-kept labels, seeds 1, 2, 3; `check_split` holds the asserts, plus: `A+ctrl`/`ctrl+A` in the same split, 0-unseen pairs have both singles in training. Splits saved in `results/splits/split_seed{1,2,3}.json`.
 - **Group definition:** "seen" = perturbed in the final training set. GEARS assigns its groups before moving 10 % of the training genes to validation, so its labels differ from ours for 3–19 test perturbations per seed; we use ours.
 - **Sizes per seed** (test, pooled perturbations): 0 unseen 9–15, 1 unseen 44–52, 2 unseen 12–14, unseen single 26.
-- **Rule:** test perturbations are never used before the final evaluation. This covers graph building, gene selection, normalisation statistics and any choice of model or hyperparameters.
+- **Rule:** in our pipeline, test perturbations are never used before the final evaluation (the inherited HVG gene selection of the GEARS file used all cells: see Limitations, 01 Report notes 2026-11-27). This covers graph building, gene selection, normalisation statistics and any choice of model or hyperparameters.
 - **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [01_development.md](01_development.md) Step 0).
 
 ## 5. Model: GEARS
@@ -107,6 +107,7 @@ All metrics are computed on **Δ, never on raw expression**.
 - **DE genes:** Wilcoxon rank-sum test (scanpy `rank_genes_groups`), each perturbation vs control, with Benjamini–Hochberg correction. The GEARS precomputed lists use a t-test (confirmed in the code), so we use our own Wilcoxon lists for all methods (team decision 2026-11-27). `A+ctrl` and `ctrl+A` are pooled before computing Δ and DE (team decision 2026-11-29; `virtual_cells.data.canonical_condition`). The DE lists for the metrics are `DATA_DIR/derived/de_wilcoxon_pooled.csv.gz` (236 perturbations, computed with `virtual_cells.de.wilcoxon_de` in notebook §2C); 5 of them have fewer than 20 significant DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The per-label cache `de_wilcoxon_all.csv.gz` is descriptive only.
 - Results are reported **per difficulty group** (§4), as mean ± s.d. over the seeds.
 - **GEARS's advantage** (Step 6) = paired difference, on the same test perturbations, between GEARS and a reference baseline fixed in advance: perturbed mean in every group, additive for 0-unseen pairs. GEARS predictions are pooled like the truth (`virtual_cells.evaluate`).
+- **Uncertainty (added 2026-12-03 after the Step 7 review, decided by Marco):** 95 % bootstrap CI of the advantage per group and of the difference between groups; test perturbations resampled within each seed and group (10,000 replicates, seed 0), trained models fixed (`evaluate.bootstrap_advantage`, `05` §5b, `advantage_bootstrap.csv`).
 
 ## 8. Extra experiment: scaling with the number of training combinations
 - **Decision (team, 2026-12-02, option c):** keep **all training singles** and train on 25 / 50 / 100 % of the **training pairs**, keeping all the cells of each perturbation. The pair subsets are nested (25 % ⊂ 50 % ⊂ 100 %), one random order per seed (`virtual_cells.split.scaling_subset`).
