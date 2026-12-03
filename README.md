@@ -19,8 +19,8 @@ The full method, with the reasoning behind each choice, is in [docs/02_methods_a
 | 1–2 | Data loading + exploratory data analysis | [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb), [results/eda/](results/eda/) | ✅ done |
 | 3 | Split by perturbation + leakage checks | [notebooks/02_split.ipynb](notebooks/02_split.ipynb), [results/splits/](results/splits/) | ✅ done |
 | 4 | Baselines (no change, perturbed mean, matching mean, additive) | [notebooks/04_baselines.ipynb](notebooks/04_baselines.ipynb) | ✅ |
-| 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb) | 🟡 main runs started; scaling runs wait for a team decision |
-| 6 | Evaluation + scaling experiment | – | ⬜ |
+| 5 | GEARS training (from scratch, 3 seeds + scaling runs) | [notebooks/03_gears.ipynb](notebooks/03_gears.ipynb), [results/gears/](results/gears/) | ✅ 9 runs |
+| 6 | Evaluation + scaling experiment | [notebooks/05_evaluation.ipynb](notebooks/05_evaluation.ipynb), [results/evaluation/](results/evaluation/) | ✅ |
 
 ## Data
 - **Norman et al., *Science* 2019**, "Exploring genetic interaction manifolds constructed from rich single-cell phenotypes" (GEO [GSE133344](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE133344)). It is a Perturb-seq screen with CRISPR activation in the K562 cell line, covering 105 single genes and 131 gene pairs.
