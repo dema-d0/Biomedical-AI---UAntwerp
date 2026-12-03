@@ -246,6 +246,8 @@ def train_one_run(pert_data, splits_dir, out_dir, seed: int, frac: float = 1.0,
         coexp.unlink(missing_ok=True)      # never reuse a file from another session
 
     set_seeds(seed)
+    # note: cell-gears 0.1.2 ignores test_batch_size (its validation and test loaders use batch_size);
+    # predictions are summed batch by batch, so the batch size does not change them
     pert_data.get_dataloader(batch_size=GEARS_DEFAULTS["batch_size"], test_batch_size=GEARS_DEFAULTS["test_batch_size"])
     model = GEARS(pert_data, device=device)
     model.model_initialize(hidden_size=GEARS_DEFAULTS["hidden_size"])

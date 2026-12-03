@@ -55,7 +55,7 @@ The method itself is in [02_methods_and_workflow.md](02_methods_and_workflow.md)
 | `src/virtual_cells/data.py` | label parsing, `canonical_condition`, Δ, data download, GEARS's GO filter |
 | `src/virtual_cells/de.py` | Wilcoxon DE genes |
 | `tests/` | 23 tests |
-| [results/eda/](../results/eda/) | 9 figures, `summary.csv` and 4 other tables |
+| [results/eda/](../results/eda/), [figures/eda/](../figures/eda/) | `summary.csv` and 4 other tables; 9 figures (moved to `figures/eda/` on 2026-12-03) |
 
 To check the assumptions, it read the installed GEARS code and the authors' preprocessing notebook (`GEARS_misc/data/preprocessing/Norman19.ipynb`).
 
@@ -194,7 +194,7 @@ The tests show that each check fails on a split built to break it.
 - ☐ the table above against `results/splits/summary.csv`.
 
 ## Step 4 – Baselines (done 2026-12-01, agent; team check pending)
-**What.** [notebooks/04_baselines.ipynb](../notebooks/04_baselines.ipynb) predicts Δ for every test perturbation with the four baselines and scores them with the metrics GEARS will get. It covers every run: 3 seeds × 100 / 50 / 25 % of the training perturbations. Code: `src/virtual_cells/baselines.py`, `src/virtual_cells/metrics.py`, tests in `tests/test_baselines_metrics.py`. Outputs: `results/baselines/` (`summary_main.csv` = first results table). Runs in ~10 s.
+**What.** [notebooks/03_baselines.ipynb](../notebooks/03_baselines.ipynb) predicts Δ for every test perturbation with the four baselines and scores them with the metrics GEARS will get. It covers every run: 3 seeds × 100 / 50 / 25 % of the training perturbations. Code: `src/virtual_cells/baselines.py`, `src/virtual_cells/metrics.py`, tests in `tests/test_baselines_metrics.py`. Outputs: `results/baselines/` (`summary_main.csv` = first results table). Runs in ~10 s.
 
 **How.**
 - Δ on pooled labels, for the 230 perturbations of the split (`compute_delta`).
@@ -254,7 +254,7 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 - ☑ decide the scaling subsampling (a / b / c above): **(c)**, team, 2026-12-02. Still to write in the Human Feedback: why.
 
 ## Step 5 – GEARS training (code 2026-12-01; all 9 runs done 2026-12-03)
-**What.** [notebooks/03_gears.ipynb](../notebooks/03_gears.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
+**What.** [notebooks/04_gears_training.ipynb](../notebooks/04_gears_training.ipynb) trains GEARS for each run and saves the test predictions. A run is a seed and a fraction of the training perturbations: 3 seeds × 100 % for the main result, plus 3 seeds × 50 % and 25 % for scaling. The code is in `src/virtual_cells/gears_run.py`.
 - **Storage:** results go to the shared Drive folder (`virtual_cells/gears_runs/<run>/`): `predictions.npz`, `model.pt`, and `meta.json` with time, RAM and GPU.
 - **Restart:** a finished run is skipped, so an interrupted session can be restarted.
 - **Who runs what** (updated 2026-12-02): seed 1 × 100 % done by Marco (72 min, peak RAM 10.8 GB on a T4). Marco's free Colab GPU quota then ran out (seed 2 interrupted). New plan: Sebastián `(2, 1.0), (1, 0.5)`; Inas `(3, 1.0), (2, 0.5)`; Younes `(3, 0.5), (1, 0.25)`; Marco `(2, 0.25), (3, 0.25)` when his quota is back. Instructions: guide in the shared Drive folder.
@@ -333,7 +333,7 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 - ☐ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
 - ☐ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
 
-**Reproducibility (2026-12-03).** The README now has *Reproduce the main results*: level 1 (01 → 02 → 04 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
+**Reproducibility (2026-12-03).** The README now has *Reproduce the main results*: level 1 (01 → 02 → 03 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 (baselines, now 03) and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
 
 ## Step 7 – Critical review (review done 2026-12-03; team triage pending)
 - Review by a **separate agent**: GitHub Copilot (agent mode) in VS Code, new empty chat, started by Marco with `REVIEW_PROMPT_step7.md` (outside the repo: read-only, code before docs, recompute headline numbers, investigate the non-responsive offset). The prompt overrides `CLAUDE.md` so the reviewer would not edit the docs. Report: `Project/Github/REVIEW_step7_report.md` (outside the repo; the prompt's `../` put it one level higher than planned). `git status` clean afterwards: the reviewer changed nothing in the repo.
@@ -357,7 +357,35 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
   - Additive vs GEARS, 0 unseen: GEARS worse, CIs well below 0 (MSE strong −0.09 [−0.12, −0.05]).
   - **Assumption (agent):** the CI covers which perturbations are in the test set, not training noise (3 seeds only); no correction for multiple comparisons (22 intervals). State both in the report.
 - **Second review round (requested by Marco):** prompt `REVIEW_PROMPT_step7b.md` (outside the repo) for the parts the first review did not cover: GEARS patches and `mean_predictions`, baselines on training Δ only, the new bootstrap. Report: `REVIEW_step7b_report.md` in the project folder.
+- **Second review (2026-12-03, Copilot, new chat).** Report `Project/REVIEW_step7b_report.md` (outside the repo); `git status` clean afterwards. No bug found. Verified independently: GEARS defaults, from scratch (no `load_pretrained`), the patches do not change loss, training batches or validation-based epoch selection; co-expression graph from each run's training conditions only; `ctrl_mean` identical to the data (error 0.0); perturbed mean recomputed exactly (error 0.0); bootstrap reproduced, and with another seed (12345) no CI changes side of 0. Four minor findings, agent check and action:
+
+| # | Finding | Agent check | Action |
+|---|---|---|---|
+| b1 | `test_batch_size=128` is ignored by GEARS 0.1.2 (validation and test use batch 32) | True (`gears/pertdata.py`, test loader built with `batch_size`). Predictions are summed per batch, so no effect | Comment in `gears_run.py`; stated in notebook 04, README *Limitations* and Report notes |
+| b2 | "not a chance effect" over-claims: the bootstrap keeps the models fixed | Agree | Reworded in `05` §5b and §8 ("robust to which test perturbations were drawn") |
+| b3 | 22 intervals without multiple-comparison correction | Already stated | Kept in Report notes and README |
+| b4 | Light per-epoch training evaluation (100 batches) does not change training or selection | Agree | None |
+
 - ☐ Team: decide on each finding (Human Feedback "about Step 7").
+
+## Supporting work – repository restructuring and report figures (2026-12-03)
+Asked by Marco (team plan: human feedback → restructuring → report); done before the team started the human feedback, so the paths in the docs are final.
+- **Notebooks renamed to execution order:** `03_gears` → `04_gears_training`, `04_baselines` → `03_baselines` (`git mv`, history kept). Every path in README, docs, notebooks and `TEAM_GUIDE_running_GEARS.md` (outside the repo) updated; older entries in this file were updated only in their paths.
+- **One command:** `Makefile` with `make results` (01 → 02 → 03 → 05) and `make test`; approved by Marco. Measured: 78 s with cached data; 40 tests pass. Every CSV regenerated identically (only the EDA timings and the split JSON `code_commit` change; both restored).
+- **Tables vs figures:** `results/` keeps tables and GEARS predictions; all figures moved to `figures/` (`eda/`, `baselines/`, `evaluation/`). The old evaluation figures were replaced by numbered report figures.
+- **New report figures (notebook 05, CPU):**
+  - fig1: design, with the test groups and their sizes per seed;
+  - fig2: main results;
+  - fig3: advantage with bootstrap CIs and the per-seed means;
+  - fig4: gene groups;
+  - fig5: typical examples of predicted vs true Δ;
+  - fig6: non-responsive offset, now with its formula and all 3 seeds computed in the notebook;
+  - fig7: scaling.
+- **Assumption (agent, for fig5):** the example of each group is the test perturbation with the **median** GEARS Pearson (seed 1), a rule fixed in the code, so the examples are typical and not chosen by eye.
+- **README rewritten** in the style of a reference repository suggested by Marco: question and short answer, *Quick start* (read the results / install / reproduce), main results table, design with the leakage safeguards, structure, Colab, reproducibility, limitations.
+- **GEARS training curves: not available** (decided with Marco: state it as a limitation). The per-epoch log was only printed on Colab; `meta.json` has no losses. Getting them would need all runs again (~10 GPU-hours).
+- **Human-feedback guide** moved into `03_human_feedback_todo.md` (who does what, how to write a check, template), so the team has to look at 3 files at most.
+- ☐ Team: look at the 7 report figures (Human Feedback "about the restructuring and the report figures").
 
 ---
 
@@ -413,6 +441,9 @@ _TO BE FILLED BY THE TEAM_
 _TO BE FILLED BY THE TEAM_
 
 ### 2026-12-03 – about Step 7 (critical review)
+_TO BE FILLED BY THE TEAM_
+
+### 2026-12-03 – about the restructuring and the report figures
 _TO BE FILLED BY THE TEAM_
 
 ---
@@ -520,6 +551,15 @@ Material for the report, in date order. Each note says which report section it i
 - Group sizes vary by seed (0 unseen 9–15, 2 unseen 12–14): give the range, not "13".
 - Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31–0.56) for pairs of seen genes to 0.15 (0.10–0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, −0.002–0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included (it is shown separately by the s.d. over seeds); (2) 22 intervals are reported without correction for multiple comparisons.
 - Agent development record: example of an independent review by a different agent (Copilot) and how its findings were checked.
+
+## 2026-12-03 – Figures, reproduction and limitations after the restructuring (Methods, Results, Limitations)
+- **Figures for the report:** `figures/evaluation/fig1_design.png` (Methods) · `fig2_main_by_group.png`, `fig3_advantage_ci.png` (Results, the research question) · `fig4_gene_groups.png`, `fig5_examples.png` (Results) · `fig6_nonresponsive_offset.png` (Results or Discussion) · `fig7_scaling.png` (Results, extra experiment). EDA figures for the Data section or a supplement: `figures/eda/`.
+- **fig5 caption:** *"For each test group, the perturbation with the median GEARS Pearson correlation (split seed 1), so the examples are typical rather than selected."*
+- **Non-responsive offset (fig6):** the per-gene offset explains 72 / 56 / 66 % of GEARS's MSE on non-responsive genes (seeds 1 / 2 / 3), against 24 / 30 / 34 % for the perturbed mean. Formula: share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ.
+- **Reproduction (Methods or the repository paragraph):** *"All tables and figures are regenerated with one command (`make results`, ~5–10 min on a CPU) from the committed test predictions of the nine GEARS runs; GEARS training itself (≈ 10 GPU-hours on a T4) is run from a separate notebook."*
+- **Limitations to add:**
+  - no training curves (the per-epoch errors were not saved);
+  - GEARS 0.1.2 ignores `test_batch_size`, so validation and test ran in batches of 32. This has no effect on the predictions, but `meta.json` lists 128.
 
 ## Agent development record (examples, updated as we go)
 - **Cell label:** we doubted the `A549` label ("are we sure it's the right dataset?"). The agent answered with marker genes and the authors' code.

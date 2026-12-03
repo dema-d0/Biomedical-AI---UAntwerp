@@ -1,13 +1,40 @@
 # Human feedback – to-do list
 
-Every check or decision the team still has to make on the agent's work, in one place.
-- **Where to check:** the file or notebook to look at.
-- **Where to write:** where the result goes. This is usually a `☐` to tick in [01_development.md](01_development.md) plus a few lines under its *Human Feedback* heading (what you checked, how, what you corrected).
-- When an item is done, move it to *Done* at the bottom, with the date.
+Every check or decision the team still has to make on the agent's work, in one place. The course grades **how we supervised the agent**: for each item, one of us checks something and writes, in their own words, what they checked and what they found.
 
 **Urgency:**
 - 🔴 **blocking**: must be done before the step named in the row starts, because that step depends on it or would have to be redone;
 - 🟡 **before the report**: does not block the code, but the report needs it.
+
+## How to do the checks
+
+**Split by background.** Suggested order: R1–R3 (split) → R11 (baselines) → R9, R10 (GEARS) → R12, R13 (evaluation) → R14–R16 (review, figures). This follows the workflow, so later checks can rely on earlier ones.
+
+| Pack | Who | Items | In practice |
+|---|---|---|---|
+| **A – biology and interpretation** | biomedical / biotech members | R1, R2, R13, R14 (findings 1, 3, 4), R15 (wording), R16 | Read the explanation in [01_development.md](01_development.md) and the figures or tables named in the row. Does it make biological sense? Would we defend it to the professor? No code needed: CSV files open in Excel, figures are PNGs in `figures/`. |
+| **B – code** | the computer scientist | R3, R5, R9, R11, R12, R14 (findings 6–10, b1–b4), R15 (method) | Read the function named in the row, run `make test`, check one number by hand. |
+| **C – runs and logistics** | whoever did it | R4, R8 (EDA on Colab), R10 (who ran which GEARS run), R6 (author of the 2026-11-30 feedback) | Write down facts: what ran, where, how long. |
+
+Also still open (see *Done*): write **why** we chose seeds 1–3 (B1, Step 3), the GPU plan (B2, Step 5) and option (c) for scaling (B3, Step 4).
+
+**One item, step by step:**
+1. **What** = the question; **Where to check** = what to open.
+2. Check it. A check is something you *did*, e.g. "opened `results/splits/split_seed1.json`: `AHR+KLF1` is in `test`, `AHR+ctrl` in `train`, `KLF1+ctrl` in `val` → 1 unseen gene, as in `results/splits/test_groups.csv` (GEARS's own label says 0 unseen: this is the R1 case) ✔".
+3. **Where to write:**
+   - tick the `☐` in [01_development.md](01_development.md) → `☑` (only that character; never reword the agent's text);
+   - under *Human Feedback*, at the heading named in the row, replace `_TO BE FILLED BY THE TEAM_` with 3–6 lines (template below);
+   - here, move the row to *Done* with the date and your initials.
+4. If you **disagree** or find a mistake, write it in the feedback and tell Marco: the agent fixes it in the next session. Do not change code without telling the others.
+5. Pull before editing (several of us edit the same files); commit with a clear message, e.g. `Human feedback R12`.
+
+**Template** (in English, your own words; say what *you* did, not what the agent did; one verified number or example beats a long text; if you could not check something, say so and why):
+```
+**R12 – Evaluation (YI, 2026-12-04).** Checked: read `pooled_deltas` in evaluate.py and §1–2 of 05; ran `make test` (40 passed).
+By hand: for TGFBR2+ctrl (labels with 120 and 80 cells), the pooled mean matches the notebook value.
+Decision: agree with perturbed mean and additive as references, fixed from the methods before the results.
+Correction: none.
+```
 
 ## 🔴 Blocking
 
@@ -27,12 +54,13 @@ Every check or decision the team still has to make on the agent's work, in one p
 | R6  | **Notebook explanations** feedback (2026-11-30) says what the agent did ("We produced…"). Rewrite it as what you checked.                                                                                                    | `notebooks/01_eda.ipynb` markdown cells                                                   | Human Feedback "2026-11-30 – about Steps 1–2 (notebook explanations)"                       |
 | R8  | **Independent check of the EDA numbers:** the check cell at the end of `01_eda.ipynb` gave all 8 values equal to `summary.csv` (Δ KLF1 = 0.905 = `crispra_check.csv`). Write it down, and say where it ran (local or Colab). | `notebooks/01_eda.ipynb`, last cell                                                       | Human Feedback "2026-11-27 – about Steps 1–2" (*Summary results*) or a new 2026-12-01 entry |
 | R9  | **GEARS run code:** read `train_one_run` (co-expression graph rebuilt from each run's training cells, cache file unique per run, seeds fixed, no pretrained weights) and the fixes (cache, RAM at load, RAM during training, pandas/scipy). | `src/virtual_cells/gears_run.py`; Step 5 in [01_development.md](01_development.md) | ☐ in Step 5 *Checks* + Human Feedback "about Step 5" |
-| R10 | **Run log:** copy the run table (time, RAM, GPU per run; now in `results/evaluation/gears_runs.csv`) and note who ran what. | `results/evaluation/gears_runs.csv`, `notebooks/03_gears.ipynb` §4 | Human Feedback "about Step 5" |
+| R10 | **Run log:** copy the run table (time, RAM, GPU per run; now in `results/evaluation/gears_runs.csv`) and note who ran what. | `results/evaluation/gears_runs.csv`, `notebooks/04_gears_training.ipynb` §4 | Human Feedback "about Step 5" |
 | R11 | **Baselines and metrics:** read `predict_baselines` and `perturbation_metrics`, run `pytest`, check one additive prediction by hand, confirm the 3 metric assumptions (strong = top-20 by rank; Δ = 0 counts as wrong sign; Jaccard 0 for no change). | `src/virtual_cells/baselines.py`, `metrics.py`; Step 4 in [01_development.md](01_development.md) | ☐ in Step 4 *Checks* + Human Feedback "about Step 4" |
 | R12 | **Evaluation (Step 6):** read `evaluate.py` (pooling of the two labels of a single, weighted by cells) and §1–2 of `05_evaluation.ipynb` (checks: same test set, genes and true Δ as the baselines); run `pytest`; confirm the reference baselines for the "advantage" (perturbed mean; additive for 0 unseen). | `src/virtual_cells/evaluate.py`, `notebooks/05_evaluation.ipynb`; Step 6 in [01_development.md](01_development.md) | 4 ☐ in Step 6 *Checks* + Human Feedback "2026-12-03 – about Step 6" |
 | R13 | **Unexpected result:** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean, mostly a per-gene offset shared by all perturbations. Look at one run and decide how the report presents it (finding or limitation). | Step 6 *Results* in [01_development.md](01_development.md); `results/gears/seed1_frac100/predictions.npz` | Human Feedback "about Step 6" |
-| R14 | **Critical review (Step 7):** review done 2026-12-03 (Copilot, separate chat). For each of the 10 findings, decide fix / state in report / reject, and why (the agent's check and proposal per finding are in the Step 7 table). | `Project/Github/REVIEW_step7_report.md`; Step 7 in [01_development.md](01_development.md) | ☐ in Step 7 + Human Feedback "about Step 7" |
+| R14 | **Critical reviews (Step 7):** two reviews by Copilot in a separate chat, 2026-12-03 (10 findings + 4 minor b1–b4; no bug). For each finding, decide fix / state in report / reject, and why. The agent's check and proposal per finding are in the two Step 7 tables. | `Project/Github/REVIEW_step7_report.md`, `Project/REVIEW_step7b_report.md` (outside the repo); Step 7 in [01_development.md](01_development.md) | ☐ in Step 7 + Human Feedback "about Step 7" |
 | R15 | **Uncertainty (review finding 5):** Marco chose to add bootstrap CIs (2026-12-03); the agent implemented them. Check the method (resampling of test perturbations within seed and group, models fixed, no multiple-comparison correction) and the wording for the report. Scientific choice (metrics). | `src/virtual_cells/evaluate.py` (`bootstrap_advantage`), `05_evaluation.ipynb` §5b, `results/evaluation/advantage_bootstrap.csv`; Step 7 in [01_development.md](01_development.md) | Human Feedback "about Step 7" |
+| R16 | **Report figures and restructuring:** look at the 7 report figures (do they show what the text claims? readable for the report?) and check the rule for the examples in fig5 (median GEARS Pearson per group, seed 1). Try `make results` once (local, ~5–10 min) and note the time. | `figures/evaluation/fig1…fig7`, `notebooks/05_evaluation.ipynb` §2b, §5b, §6–7; README *Quick start* | Human Feedback "about the restructuring and the report figures" |
 
 ## Done
 - 2026-12-02 – B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. Still to write in the Human Feedback "about Step 4": why this choice.

@@ -1,5 +1,5 @@
 # Tested locally on Python 3.11 (2026-11-27). On Colab the notebooks install what they need.
-# EDA (notebooks/01_eda.ipynb)
+# Data analysis (all notebooks)
 scanpy==1.11.5
 anndata==0.12.19
 umap-learn==0.6.0
@@ -7,9 +7,11 @@ matplotlib
 pandas
 numpy
 scipy
-# GEARS (later steps). NOTE: cell-gears does not declare torch_geometric; install it explicitly.
+# GEARS (02_split uses its split function; 04_gears_training trains it). NOTE: cell-gears does not declare torch_geometric; install it explicitly.
 cell-gears==0.1.2
 torch_geometric==2.8.1
 # torch: use the version preinstalled on Colab (tested locally with torch 2.4.1 CPU)
-# tests
+# running the notebooks (make results) and the tests (make test)
+nbconvert
+ipykernel
 pytest

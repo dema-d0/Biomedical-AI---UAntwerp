@@ -20,12 +20,14 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 |---|---|---|---|---|
 | 0 | Scientific design (questions, data, metrics, baselines) | Specification agreed with the supervisor | ✅ | this file |
 | 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ 2026-11-27 | [01_development.md](01_development.md) Step 0 |
-| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
+| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/`, `figures/eda/` | ✅ run 2026-11-27, decisions confirmed 2026-11-29 | [01_development.md](01_development.md) Steps 1–2 |
 | 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ 2026-12-01 (team check pending) | §4 |
-| 4 | Baselines (before GEARS) | First results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
-| 5 | GEARS training (3 seeds + scaling) | `results/gears/` (predictions + run info), training times | ✅ 9 runs done 2026-12-03 (team check pending) | §5 |
-| 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/` | ✅ 2026-12-03 (team check pending) | §7–8 |
-| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 review done 2026-12-03 (Copilot); team triage pending | §10 |
+| 4 | Baselines (before GEARS) | `notebooks/03_baselines.ipynb`, first results table (`results/baselines/`) | ✅ 2026-12-01 (team check pending) | §6 |
+| 5 | GEARS training (3 seeds + scaling) | `notebooks/04_gears_training.ipynb`, `results/gears/` (predictions + run info), training times | ✅ 9 runs done 2026-12-03 (team check pending) | §5 |
+| 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/`, report figures `figures/evaluation/fig1–fig7` | ✅ 2026-12-03 (team check pending) | §7–8 |
+| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 two reviews done 2026-12-03 (Copilot); team triage pending | §10 |
+
+**Notebooks** are numbered in execution order (renamed 2026-12-03; before, 03 was GEARS and 04 the baselines): 01 EDA → 02 split → 03 baselines → 04 GEARS training (GPU, Colab) → 05 evaluation. `make results` runs 01 → 02 → 03 → 05 on the committed GEARS predictions; tables go to `results/`, figures to `figures/`.
 
 Why the baselines come before GEARS: they force us to understand Δ and the data, and they give a reference number right away. If GEARS does worse than the "no change" baseline, there is a bug.
 
@@ -73,7 +75,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Model selection** on validation. **3 seeds**, or 5 if training is fast (5 matches the 5 splits of the paper).
   - *Why 3:* the minimum for reporting mean ± standard deviation within the budget of a free Colab GPU.
 - **Compute:** one GPU (Google Colab T4) per run; the team runs in parallel on 4 accounts, results in a shared Drive folder (decision 2026-12-01). Measured: 59–72 min of training per run on a T4, peak RAM ≤ 10.9 GB (`results/evaluation/gears_runs.csv`). RAM: `PertData.load` peaked at 13.6 GB because of an unused dense raw-count layer; we drop it on load (`virtual_cells.gears_run.load_pert_data`), which brings it under Colab's 12.7 GB.
-- **Implementation (2026-12-01):** `notebooks/03_gears.ipynb` + `virtual_cells.gears_run`: GEARS `custom` split from our JSON files; co-expression graph rebuilt from each run's training cells (GEARS's cache file is made unique per run and deleted first, otherwise runs with the same seed would share a graph); seeds fixed for Python/NumPy/torch; test predictions averaged per perturbation and saved; GEARS's built-in test analysis skipped.
+- **Implementation (2026-12-01):** `notebooks/04_gears_training.ipynb` + `virtual_cells.gears_run`: GEARS `custom` split from our JSON files; co-expression graph rebuilt from each run's training cells (GEARS's cache file is made unique per run and deleted first, otherwise runs with the same seed would share a graph); seeds fixed for Python/NumPy/torch; test predictions averaged per perturbation and saved; GEARS's built-in test analysis skipped.
 
 ## 6. Baselines
 Δ = mean log-expression (perturbed) − mean log-expression (control), per gene.
@@ -119,7 +121,7 @@ All metrics are computed on **Δ, never on raw expression**.
 - The additive and matching-mean baselines use only singles, so they do not change with the fraction; perturbed mean does.
 
 ## 9. Limitations (for the report)
-Kept in one place only: [01_development.md](01_development.md), Report notes 2026-11-29, with suggested report wording.
+Kept in one place only: [01_development.md](01_development.md), Report notes (2026-11-29, and the 2026-12-03 entries after the critical review and the restructuring), with suggested report wording. The README has the short list.
 
 ## 10. Human verification (cannot be delegated to the agent)
 The checks for each step are listed in [01_development.md](01_development.md) (☐ items under each step). The team's validation goes under its "Human Feedback" heading.
