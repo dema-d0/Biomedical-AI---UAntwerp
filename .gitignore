@@ -1,4 +1,4 @@
-# data and large derived files are never committed (see docs/eda_plan.md)
+# data and large derived files are never committed (see README, Quick start)
 data/
 *.h5ad
 *.zip
@@ -7,3 +7,6 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .venv/
+# local secrets and environment files are never committed
+.env
+.env.*
