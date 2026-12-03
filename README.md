@@ -170,7 +170,7 @@ Every notebook also runs on Google Colab with *Runtime → Run all*. Run them in
 | [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md) | the method and the status of every step |
 | [docs/03_human_feedback_todo.md](docs/03_human_feedback_todo.md) | the checks the team still has to do, and how to do them |
 
-Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. Two critical reviews were done by a separate agent (GitHub Copilot) in a separate session. What the agents did, and how the team checked their work, is in [docs/01_development.md](docs/01_development.md).
+Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. Two critical reviews were done by a separate agent (GitHub Copilot) in a separate session ([docs/reviews/](docs/reviews/): prompts and reports). What the agents did, and how the team checked their work, is in [docs/01_development.md](docs/01_development.md).
 
 ## References
 - Norman T. M. et al. (2019). Exploring genetic interaction manifolds constructed from rich single-cell phenotypes. *Science* 365, 786–793.
