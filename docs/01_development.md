@@ -308,7 +308,7 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 - **In the repo:** `results/gears/<run>/meta.json` + `predictions.npz` (28 MB in all). `model.pt` stays on Drive; `split.pkl` is not needed (identical to the repo split).
 
 **Checks for the team:**
-- ☐ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
+- ☑ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
 - ☐ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
 
 ## Step 6 – Evaluation and scaling
@@ -486,7 +486,11 @@ A few things we confirmed:
 **Correction:** None.
 
 ### About Step 5 (GEARS: plan, code and runs)
-_TO BE FILLED BY THE TEAM_
+- We verified that the co-expression graph is rebuilt for each run from training-control and training-single-perturbation cells, using a run-specific cache filename.
+- We confirmed that Python, NumPy and PyTorch are seeded before model initialization, and found no load_pretrained call in the training code or notebook.
+- We checked that the settings match GEARS defaults: hidden size 64, 20 epochs, learning rate 1e-3, batch size 32 and weight decay 5e-4; cell-gears 0.1.2 ignores the configured test batch size of 128.
+- The compatibility and memory fixes leave optimization and validation-based model selection unchanged; the co-expression cache fix is model-relevant because it prevents reusing a graph from another run.
+- For seed 1, the metadata records 20 epochs, learning rate 0.001 and a Tesla T4; train/validation/test label counts (138/31/107) match the split summary.
 
 ### About Step 6 (evaluation and scaling)
 _TO BE FILLED BY THE TEAM_
