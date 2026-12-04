@@ -46,7 +46,6 @@ Correction: none.
 
 | #   | What                                                                                                                                                                                                                         | Where to check                                                                            | Where to write                                                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| R2  | **Test set = GEARS's 276 labels** (7 conditions outside the GO graph dropped, for baselines too). Confirm.                                                                                                                   | Step 3 *Decisions*                                                                        | ☐ in Step 3 *Decisions*                                                                     |
 | R4  | **EDA on Colab:** the run after the fixes (private repo, Dataverse 403) reaches the end. Note the time and RAM, and compare Colab's `summary.csv` with the repo's.                                                           | Colab, `notebooks/01_eda.ipynb`                                                           | ☐ in *Supporting work* + correct the "local environment" feedback (time/RAM)     |
 | R5  | **Download fix:** `_download` now sends a User-Agent and writes to `.part` first. Read the change.                                                                                                                           | `src/virtual_cells/data.py`                                                               | Human Feedback "About supporting work (README, Colab fix, docs in one folder)"                                         |
 | R6  | **Notebook explanations** feedback says what the agent did ("We produced…"). Rewrite it as what you checked.                                                                                                    | `notebooks/01_eda.ipynb` markdown cells                                                   | Human Feedback "About Steps 1–2 (notebook explanations)"                       |
@@ -65,7 +64,8 @@ Correction: none.
 - R7: agent note removed from the Steps 1–2 feedback (EDA results and decisions).
 - Authors filled in the README.
 - B1: seeds 1, 2, 3 confirmed by the team (ticked in Step 3 *Decisions*). Still to write in the Human Feedback of Step 3: why this choice.
-- R1: difficulty groups recomputed from the final training set, confirmed (Human Feedback Step 3).
+- R1: **Difficulty groups** recomputed from the real training set, not GEARS's labels (3–19 test perturbations per seed change group). Confirmed by the team.
+- R2: **Test set = GEARS's 276 labels** (7 conditions outside the GO graph dropped, for baselines too). This was confirmed by the team.
 - R3: confirmed the split checks
 - R11: baselines and metrics checked, one additive prediction computed by hand (Human Feedback Step 4).
 - B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. The reason is in the Human Feedback "about Step 4".

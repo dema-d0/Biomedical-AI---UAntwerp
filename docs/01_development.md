@@ -186,7 +186,7 @@ The tests show that each check fails on a split built to break it.
 **Decisions** (proposed by the agent; ☐ to be confirmed by the team):
 - ☑ Difficulty groups are recomputed from the final training set, not taken from GEARS's labels (as `CLAUDE.md` asks).
 - ☑ Seeds 1, 2, 3, used both for the split and for GEARS training. GEARS's default seed is 1; the paper used 5 splits. *(Confirmed by the team.)*
-- ☐ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
+- ☑ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
 
 **Checks for the team:**
 - ☑ read `check_split` in `src/virtual_cells/split.py` and run `pytest tests/test_split.py`:
@@ -452,6 +452,15 @@ We found that:
 **Decision:** We agree with the updated difficulty-group assignment and using the same splits for GEARS and the baselines.
 
 We compared the three seed-1 pairs in `test_groups.csv` with their single perturbations in `split_seed1.json`. We checked by hand CNN1+MAPK1 - both singles in train (0 unseen); BCL2L11+BAK1- BAK1 in train, BCL2L11 in test (1 unseen); DUSP9+KLF1 - DUSP9 in test, KLF1 in val (2 unseen). The counts match our groups; DUSP9+KLF1 is `pair_2_unseen`, while GEARS labels it `pair_1_unseen`, because neither single is in the final training split.
+
+We verified in (`results/eda/perturbations.csv` and `results/splits/summary.csv`), and indeed GEARS dropped 7 conditions, these can be tracked back to 3 different genes present in these conditions:
+- IER5L, it dropped 3 conditions with this gene, it's not very clear why this has been dropped.
+- KIAA1804, this apeard in one condition and was dropped, likely because this is an alternative/ older name for MAP3K21 (which was the one likely used in the GO graph) and thus not recognised.
+- RHOXF2BB, this also appeared 3 times and was dropped 3 times, this is most likely a typo and should be gene RHOXF2B, and thus wasn't recognised. 
+
+This accounted to about 1848 cells dropped or around 2% of the dataset. If possible, in the future it would be better to keep these perturbations by renaming them to have more data.  
+
+We also confirmed in (`notebooks/02_split.ipynb`§4) that indeed when using our own labels in each seed some test perturbations changed group (from 0 or 1 unseen to 1 or 2 unseen respectively).
 
 ### About Step 4 (baselines and metrics)
 We checked the baseline and metric implementations in `baselines.py` and `metrics.py`.
