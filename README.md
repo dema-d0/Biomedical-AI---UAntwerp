@@ -58,7 +58,7 @@ Expected outcome: every CSV and figure in `results/` and `figures/` is regenerat
 - **The advantage shrinks with difficulty**, and each step between neighbouring groups has a CI above 0 ([fig. 3](figures/evaluation/fig3_advantage_ci.png)). On unseen single genes GEARS is not distinguishable from the perturbed mean.
 - **On all genes** (Pearson) GEARS is better than the perturbed mean only for 0-unseen pairs; for 2-unseen pairs and unseen singles it is worse.
 - **Additive beats GEARS** on pairs of seen genes, on every metric ([fig. 2](figures/evaluation/fig2_main_by_group.png)).
-- **GEARS shifts non-responsive genes.** Its MSE on genes that do not respond is ~6× that of the perturbed mean, mostly a per-gene offset shared by all test perturbations ([fig. 6](figures/evaluation/fig6_nonresponsive_offset.png)).
+- **GEARS shifts non-responsive genes.** Its MSE on genes that do not respond is ~6× that of the perturbed mean for pairs (~2.6× for unseen singles), mostly a per-gene offset shared by all test perturbations ([fig. 6](figures/evaluation/fig6_nonresponsive_offset.png)).
 - **Scaling:** with 25 / 50 / 100 % of the training pairs (all singles kept), GEARS barely changes ([fig. 7](figures/evaluation/fig7_scaling.png)).
 
 All numbers, per gene group and per fraction: [notebooks/05_evaluation.ipynb](notebooks/05_evaluation.ipynb).

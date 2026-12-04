@@ -309,7 +309,7 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 
 **Checks for the team:**
 - ☑ read `train_one_run` in `src/virtual_cells/gears_run.py`: the co-expression graph is rebuilt from this run's training cells only, and no pretrained weights are used;
-- ☐ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
+- ☑ after the runs, the table in notebook §4 (time per run, RAM, GPU) goes into the Human Feedback.
 
 ## Step 6 – Evaluation and scaling
 **What.** [notebooks/05_evaluation.ipynb](../notebooks/05_evaluation.ipynb) scores the 9 GEARS runs with the same Δ, DE gene groups and metric code as the baselines, and compares them per difficulty group, per gene group and per fraction. CPU only, ~10 s after loading the data. Outputs: `results/evaluation/`.
@@ -333,7 +333,7 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 
 - **Research question: yes, the advantage shrinks.** GEARS − perturbed mean on MSE strong: 0.42 → 0.28 → 0.15 → 0.02 (0 / 1 / 2 unseen / single). On Pearson over all genes GEARS is ahead only for 0 and 1 unseen, behind for 2 unseen and singles.
 - **Additive beats GEARS on the 0-unseen pairs** on every metric.
-- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean (0.0039 vs 0.0006), the same in every group. ~72 % of it is a per-gene offset shared by all test perturbations in seed 1 (56 % in seed 2, 66 % in seed 3); share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ on the non-responsive genes of the 100 % test perturbations and r̄_g the mean of r for gene g (recomputed after the Step 7 review). Mean predicted Δ on these genes +0.031 / +0.020 / +0.026 vs true +0.003. The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
+- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean in the three pair groups (0.0039 vs ~0.0006) and ~2.6× for unseen singles (0.0013 vs 0.0005). (Agent error corrected during the human-feedback checks: an earlier version said "the same in every group", which holds only for the pairs.) ~72 % of it is a per-gene offset shared by all test perturbations in seed 1 (56 % in seed 2, 66 % in seed 3); share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ on the non-responsive genes of the 100 % test perturbations and r̄_g the mean of r for gene g (recomputed after the Step 7 review). Mean predicted Δ on these genes +0.031 / +0.020 / +0.026 vs true +0.003. The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
 - **Scaling: GEARS is almost flat** across 25 / 50 / 100 % of the training pairs (only 1 unseen improves, MSE strong 0.27 → 0.24); additive is flat by construction.
 - Gene groups: GEARS improves over perturbed mean on the **weak** genes for 0 and 1 unseen (Pearson 0.80 vs 0.67; 0.70 vs 0.62), not for 2 unseen and singles.
 
@@ -341,7 +341,7 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 - ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists (read `05_evaluation.ipynb` §1–2 and `evaluate.py`; run `pytest`).
 - ☐ Scaling: the test set is fixed, the subsets are nested, and the groups are recomputed for each subset.
 - ☐ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
-- ☐ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
+- ☑ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
 
 **Reproducibility.** The README now has *Reproduce the main results*: level 1 (01 → 02 → 03 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 (baselines, now 03) and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
 
@@ -491,9 +491,26 @@ A few things we confirmed:
 - We checked that the settings match GEARS defaults: hidden size 64, 20 epochs, learning rate 1e-3, batch size 32 and weight decay 5e-4; cell-gears 0.1.2 ignores the configured test batch size of 128.
 - The compatibility and memory fixes leave optimization and validation-based model selection unchanged; the co-expression cache fix is model-relevant because it prevents reusing a graph from another run.
 - For seed 1, the metadata records 20 epochs, learning rate 0.001 and a Tesla T4; train/validation/test label counts (138/31/107) match the split summary.
+- We compared the nine runs with the overall Step 5 ranges: training took 58.72–71.85 minutes (59–72 minutes rounded), peak RAM was 8.6–10.9 GB, and all runs used a Tesla T4.
+- For each seed, the 25% run trained faster than the corresponding 50% and 100% runs; peak RAM did not decrease consistently as the training fraction decreased.
+- We distributed the runs across the four free Colab accounts and ran them in parallel, saving the results to a shared Google Drive folder.
+
+Run log (`results/evaluation/gears_runs.csv`):
+
+| Run | Seed | Training pairs | Training (min) | Total (min) | Peak RAM (GB) | GPU |
+|---|---|---|---|---|---|---|
+| seed1_frac100 | 1 | 100 % | 71 | 72 | 10.8 | Tesla T4 |
+| seed1_frac050 | 1 | 50 % | 63 | 64 | 8.6 | Tesla T4 |
+| seed1_frac025 | 1 | 25 % | 59 | 60 | 10.9 | Tesla T4 |
+| seed2_frac100 | 2 | 100 % | 72 | 73 | 8.6 | Tesla T4 |
+| seed2_frac050 | 2 | 50 % | 63 | 64 | 10.9 | Tesla T4 |
+| seed2_frac025 | 2 | 25 % | 59 | 60 | 10.0 | Tesla T4 |
+| seed3_frac100 | 3 | 100 % | 69 | 70 | 10.7 | Tesla T4 |
+| seed3_frac050 | 3 | 50 % | 62 | 63 | 10.6 | Tesla T4 |
+| seed3_frac025 | 3 | 25 % | 61 | 62 | 10.7 | Tesla T4 |
 
 ### About Step 6 (evaluation and scaling)
-_TO BE FILLED BY THE TEAM_
+We can see that for all groups in `results/evaluation/summary_main.csv` the MSE for the unresponsive genes is around 3 times higher for GEARS when comparing to no_change and perturbed_mean. This is most likely a limitation of the model instead of a finding. The fact that GEARS is worse in predicting genes that don’t change could be because the measurement of their expression will never be 1:1 the same in perturbed vs unperturbed state,it might be that GEARS learned these differences and overpredicts expression changes in unperturbed genes and thus classified these genes as weakly perturbed instead of unperturbed. Looking at `fig6_nonresponsive_offset.png` also shows us that a large part of the MSE is explained by the per gene offset, and thus isn’t random noise.
 
 ### About Step 7 (critical review)
 _TO BE FILLED BY THE TEAM_
