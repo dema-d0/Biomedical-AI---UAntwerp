@@ -139,7 +139,7 @@ print("8 Δ KLF1 in KLF1+ctrl:", round(float(m("KLF1+ctrl") - m("ctrl")), 3))  #
 - **Colab:** the first cell failed with `No module named 'virtual_cells'`.
   - Cause: the repository is private, so the silent `git clone` failed. The notebook then created an empty folder with the same name, so later runs skipped the clone.
   - Fix: the cell clones with a token from the Colab secret `GITHUB_TOKEN`, removes a leftover folder, stops with a clear error if the clone fails, and prints the code commit.
-  - ☐ A successful Colab run after the fix is still to be confirmed.
+  - ☑ A successful Colab run after the fix is still to be confirmed.
   - A "Save in GitHub" from Colab (commit `c3c9f6c`) removed all saved outputs from the notebook. The agent restored the previous version (`1b82d47`); the code was identical. Rule: never save to GitHub from Colab.
   - On Colab the data download then failed with `HTTP Error 403: Forbidden`. Cause: Harvard Dataverse now refuses Python's default User-Agent (`Python-urllib`; it had worked a few days earlier). Fix in `virtual_cells.data._download`: a generic User-Agent, and the file is written to `.part` first, so an interrupted download leaves no broken file. Tested with a real download of a small file; 23 tests pass.
 - **Session log:** the agent re-added a session entry that the team had deleted on purpose, then removed it again.
@@ -412,7 +412,7 @@ We confirm the rule regarding the Wilcoxon rank-sum test to define the top 20 DE
 
 ### About Steps 1–2 (EDA results and decisions)
 We checked the results from the EDA made by the agent.
-- **Summary results:** we checked the summary results of the EDA (`results/eda/summary.csv` and figures) and reviewed their correctness, which is OK for the current state of the work.
+- **Summary results:** we checked the summary results of the EDA (`results/eda/summary.csv` and figures) and reviewed their correctness, which is OK for the current state of the work. The numbers produced by the control cell at the end of the notebook, run on Colab, also match: the first 7 match `results/eda/summary.csv`, and the 8th (Δ KLF1 in KLF1+ctrl = 0.905) matches `crispra_check.csv`.
 - **Cell line:** the file labels the cells as A549. We checked the marker-gene evidence added by the agent (red-blood-cell markers HBZ, HBG2, GYPA, GYPB in > 93 % of control cells, lung markers absent) and agree that the cells are K562. Decision: mention the wrong label in the report as a data-quality issue.
 - **Minimum cells:** we decided not to filter perturbations measured on few cells, because the minimum is 49 cells, which we think is a reasonable amount (filters are usually applied at 5–10 cells). It is also the choice made in the GEARS paper. Decided before seeing any result.
 - **DE genes:** the agent found in the GEARS code that GEARS computes its DE lists with a t-test (this answers the check left open in Step 0). We keep our Wilcoxon lists for all metrics; they share about 80 % of the top-20 genes with GEARS's lists. 12 perturbations have fewer than 20 significant DE genes because their effect is weak; for those, the top-20 also contains genes that don't really change, and the "weak" group is empty. Decision: keep the fixed top-20 rule and mention these 12 perturbations in the report. 
@@ -432,7 +432,9 @@ We produced a better description of the EDA process and results.
 
 ### About supporting work (local environment)
 Local python environment works fine, the current requirements are listed correctly.
-We also tested the EDA run on colab, runs in the expected time of about 4min, using about 4GB RAM.
+We also tested the EDA run on Colab: the EDA notebook runs smoothly to completion in 17 minutes and 45 seconds (1065 s, up to the cell that saves the outputs), of which `load` 43.7 s, `delta` 0.4 s, `wilcoxon` 4.4 s, `wilcoxon_pooled` 798.6 s and `pca_umap` 141.3 s. The remaining 77 s are the setup (installation, Drive mount, clone, download). Since the first Wilcoxon test takes so little time, we know that this later run of the EDA used a cached result of that test, from a previous run. The pooled Wilcoxon test (`wilcoxon_pooled`) was computed from scratch and takes most of the time, so a run with no cache takes longer.
+The RAM usage of the notebook reached a peak of 5.5 GB.
+We also checked that the results summary produced by a later execution of the notebook on Colab matches the one in the repository (`results/eda/summary.csv`).
 
 ### About supporting work (README, Colab fix, docs in one folder)
 We reorganised the documents that support the implementation in perspective of the final report: now there are only 3 docs: 
@@ -512,11 +514,11 @@ Run log (`results/evaluation/gears_runs.csv`):
 ### About Step 6 (evaluation and scaling)
 - We confirmed that pooled_deltas combines the two labels of a single perturbation using cell-count weighting and subtracts the control; the focused tests passed (3 tests).
 - By hand, CDKN1A’s two labels had 144 and 131 cells (275 total); the supplied check matched at Δ = 0.0, and an additional non-zero HBZ check matched at Δ = 1.0216744.
-- The saved checks in the evaluation notebook verify that GEARS and the baselines use the same test perturbations, genes and true Δ; the saved outputs show no errors. I inspected the outputs but did not rerun the notebook.
+- The saved checks in the evaluation notebook verify that GEARS and the baselines use the same test perturbations, genes and true Δ; the saved outputs show no errors. We inspected the outputs without rerunning the notebook.
 - Across scaling fractions, n_test stays fixed per seed (97, 106 and 100); the group-count table is also unchanged within each seed. The nested-subset test passed (1 test).
 - We agree with the pre-specified references: perturbed mean for every group and additive for 0-unseen pairs; the advantage is compared pairwise on the same perturbations.
 
-We can see in `results/evaluation/summary_main.csv` that the MSE for the unresponsive genes is about 6 times higher for GEARS than for no_change and perturbed_mean in the three pair groups (0.0039 vs 0.0006–0.0007), and for the unseen singles it is 2.6 times higher than perturbed_mean and 4.4 times higher than no_change (0.0013 vs 0.0005 and 0.0003). This is most likely a limitation of the model instead of a finding. The fact that GEARS is worse in predicting genes that don’t change could be because the measurement of their expression will never be 1:1 the same in perturbed vs unperturbed state,it might be that GEARS learned these differences and overpredicts expression changes in unperturbed genes and thus classified these genes as weakly perturbed instead of unperturbed. Looking at `fig6_nonresponsive_offset.png` also shows us that a large part of the MSE is explained by the per gene offset, and thus isn’t random noise.
+We can see in `results/evaluation/summary_main.csv` that the MSE for the unresponsive genes is about 6 times higher for GEARS than for **no_change** and **perturbed_mean** in the three pair groups (0.0039 vs 0.0006–0.0007), and for the unseen singles it is 2.6 times higher than **perturbed_mean** and 4.4 times higher than no_change (0.0013 vs 0.0005 and 0.0003). This is most likely a limitation of the model instead of a finding. The fact that GEARS is worse in predicting genes that don’t change could be because the measurement of their expression will never be 1:1 the same in perturbed vs unperturbed state,it might be that GEARS learned these differences and overpredicts expression changes in unperturbed genes and thus classified these genes as weakly perturbed instead of unperturbed. Looking at `fig6_nonresponsive_offset.png` also shows us that a large part of the MSE is explained by the per gene offset, and thus isn’t random noise.
 
 ### About Step 7 (critical review)
 _TO BE FILLED BY THE TEAM_
