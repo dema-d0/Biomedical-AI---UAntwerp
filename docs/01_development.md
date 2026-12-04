@@ -444,17 +444,17 @@ We reorganised the documents that support the implementation in perspective of t
 We checked how the difficulty groups were assigned and compared them with GEARS's original labels.
 
 We found that:
-- The groups should be based on the final training set, not GEARS's original labels.
+- The groups should be based on the **final training set**, not GEARS's original labels.
 - For example, in seed 1, AHR+KLF1 is a test perturbation. AHR is in the training set, but KLF1 is only in validation. This means it belongs in the one-unseen-gene group.
 - We also checked the split summaries for all three seeds.
 - The baseline notebook uses the same saved splits and only uses training data for its predictions.
 
-Decision: We agree with the updated difficulty-group assignment and using the same splits for GEARS and the baselines.
+**Decision:** We agree with the updated difficulty-group assignment and using the same splits for GEARS and the baselines.
 
 We compared the three seed-1 pairs in `test_groups.csv` with their single perturbations in `split_seed1.json`. We checked by hand CNN1+MAPK1 - both singles in train (0 unseen); BCL2L11+BAK1- BAK1 in train, BCL2L11 in test (1 unseen); DUSP9+KLF1 - DUSP9 in test, KLF1 in val (2 unseen). The counts match our groups; DUSP9+KLF1 is `pair_2_unseen`, while GEARS labels it `pair_1_unseen`, because neither single is in the final training split.
 
 ### About Step 4 (baselines and metrics)
-We checked the baseline and metric implementations in baselines.py and metrics.py.
+We checked the baseline and metric implementations in `baselines.py` and `metrics.py`.
 
 A few things we confirmed:
 - The baselines only receive training perturbations, so test data is not used to make predictions.
@@ -468,9 +468,9 @@ A few things we confirmed:
 - Δ\_CNN1 = 1.1730, Δ\_MAPK1 = -0.0207, sum = 1.1524, additive prediction = 1.1524.
 - The maximum difference over all 5,045 genes is 1e-16, i.e. only numerical rounding.
 
-Decision: We chose option (c) for the scaling experiment: keep all training singles and only subsample the training pairs. This keeps the difficulty groups comparable across fractions, so we can focus on the effect of having fewer training combinations.
+**Decision:** We chose option (c) for the scaling experiment: keep all training singles and only subsample the training pairs. This keeps the difficulty groups comparable across fractions, so we can focus on the effect of having fewer training combinations.
 
-Correction: None.
+**Correction:** None.
 
 ### About Step 5 (GEARS: plan, code and runs)
 _TO BE FILLED BY THE TEAM_
