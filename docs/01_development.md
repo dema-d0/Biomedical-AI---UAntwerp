@@ -338,9 +338,9 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 - Gene groups: GEARS improves over perturbed mean on the **weak** genes for 0 and 1 unseen (Pearson 0.80 vs 0.67; 0.70 vs 0.62), not for 2 unseen and singles.
 
 **Checks for the team:**
-- ☐ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists (read `05_evaluation.ipynb` §1–2 and `evaluate.py`; run `pytest`).
-- ☐ Scaling: the test set is fixed, the subsets are nested, and the groups are recomputed for each subset.
-- ☐ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
+- ☑ Metrics on Δ, with the gene groups taken from the pooled Wilcoxon lists (read `05_evaluation.ipynb` §1–2 and `evaluate.py`; run `pytest`).
+- ☑ Scaling: the test set is fixed, the subsets are nested, and the groups are recomputed for each subset.
+- ☑ Confirm the reference baselines (perturbed mean; additive for 0 unseen) and the paired "advantage".
 - ☑ The non-responsive offset: look at one run (e.g. `seed1_frac100`) and decide how the report presents it.
 
 **Reproducibility.** The README now has *Reproduce the main results*: level 1 (01 → 02 → 03 → 05, CPU, minutes) recomputes every table and figure from the committed GEARS predictions; levels 2–3 retrain GEARS on a GPU (~75 min per run, ~10 GPU-hours for all 9). Checked by the agent: rerunning 02, 04 (baselines, now 03) and 05 locally regenerates identical CSV files (only the `code_commit` field of the split JSON files changes).
@@ -510,6 +510,12 @@ Run log (`results/evaluation/gears_runs.csv`):
 | seed3_frac025 | 3 | 25 % | 61 | 62 | 10.7 | Tesla T4 |
 
 ### About Step 6 (evaluation and scaling)
+- We confirmed that pooled_deltas combines the two labels of a single perturbation using cell-count weighting and subtracts the control; the focused tests passed (3 tests).
+- By hand, CDKN1A’s two labels had 144 and 131 cells (275 total); the supplied check matched at Δ = 0.0, and an additional non-zero HBZ check matched at Δ = 1.0216744.
+- The saved checks in the evaluation notebook verify that GEARS and the baselines use the same test perturbations, genes and true Δ; the saved outputs show no errors. I inspected the outputs but did not rerun the notebook.
+- Across scaling fractions, n_test stays fixed per seed (97, 106 and 100); the group-count table is also unchanged within each seed. The nested-subset test passed (1 test).
+- We agree with the pre-specified references: perturbed mean for every group and additive for 0-unseen pairs; the advantage is compared pairwise on the same perturbations.
+
 We can see in `results/evaluation/summary_main.csv` that the MSE for the unresponsive genes is about 6 times higher for GEARS than for no_change and perturbed_mean in the three pair groups (0.0039 vs 0.0006–0.0007), and for the unseen singles it is 2.6 times higher than perturbed_mean and 4.4 times higher than no_change (0.0013 vs 0.0005 and 0.0003). This is most likely a limitation of the model instead of a finding. The fact that GEARS is worse in predicting genes that don’t change could be because the measurement of their expression will never be 1:1 the same in perturbed vs unperturbed state,it might be that GEARS learned these differences and overpredicts expression changes in unperturbed genes and thus classified these genes as weakly perturbed instead of unperturbed. Looking at `fig6_nonresponsive_offset.png` also shows us that a large part of the MSE is explained by the per gene offset, and thus isn’t random noise.
 
 ### About Step 7 (critical review)
