@@ -186,7 +186,7 @@ The tests show that each check fails on a split built to break it.
 **Decisions** (proposed by the agent; ☐ to be confirmed by the team):
 - ☑ Difficulty groups are recomputed from the final training set, not taken from GEARS's labels (as `CLAUDE.md` asks).
 - ☑ Seeds 1, 2, 3, used both for the split and for GEARS training. GEARS's default seed is 1; the paper used 5 splits. *(Confirmed by the team, 2026-12-01.)*
-- ☐ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
+- ☑ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
 
 **Checks for the team:**
 - ☐ read `check_split` in `src/virtual_cells/split.py` and run `pytest tests/test_split.py`;
@@ -431,7 +431,11 @@ We reorganised the documents that support the implementation in perspective of t
 - the **methods and workflow** file explains the techical state of the project
 
 ### 2026-12-01 – about Step 3 (split and leakage checks)
-_TO BE FILLED BY THE TEAM_
+We verified in ('results/eda/perturbations.csv' and 'results/splits/summary.csv'), and indeed GEARS dropped 7 conditions, these can be tracked back to 3 different genes present in these conditions:
+- IER5L, it dropped 3 conditions with this gene, it's not very clear why this has been dropped.
+- KIAA1804, this apeard in one condition and was dropped, likely because this is an alternative/ older name for MAP3K21 (which was the one likely used in the GO graph) and thus not recognised.
+- RHOXF2BB, this also appeared 3 times and was dropped 3 times, this is most likely a typo and should be gene RHOXF2B, and thus wasn't recognised. 
+This accounted to about 1848 cells dropped or around 2% of the dataset. If possible, in the future it would be better to keep these perturbations by renaming them to have more data.  
 
 ### 2026-12-01 – about Step 4 (baselines and metrics)
 _TO BE FILLED BY THE TEAM_
