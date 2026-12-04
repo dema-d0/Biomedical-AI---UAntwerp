@@ -438,7 +438,11 @@ We also tested the EDA run on colab, runs in the expected time of about 4min, us
 We reorganised the documents that support the implementation in perspective of the final report: now there are only 3 docs: 
 - the **readme** is a one liner to explain what each document does; 
 - the **development** file reports every step as agent work + human feedback and also reports all the critical decision/important notes that may emerge during the process of implementation;
-- the **methods and workflow** file explains the techical state of the project
+- the **methods and workflow** file explains the technical state of the project
+
+We confirmed that \_download sends a User-Agent header with each request.
+
+It writes to a .part file first and renames it to the destination only after the download completes successfully.
 
 ### About Step 3 (split and leakage checks)
 We checked how the difficulty groups were assigned and compared them with GEARS's original labels.
