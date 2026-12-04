@@ -438,6 +438,8 @@ We verified in ('results/eda/perturbations.csv' and 'results/splits/summary.csv'
 
 This accounted to about 1848 cells dropped or around 2% of the dataset. If possible, in the future it would be better to keep these perturbations by renaming them to have more data.  
 
+We also confirmed in ('notebooks/02_split.ipynb'§4) that indeed when using our own labels in each seed some test perturbations changed group (from 0 or 1 unseen to 1 or 2 unseen respectively).
+
 ### 2026-12-01 – about Step 4 (baselines and metrics)
 _TO BE FILLED BY THE TEAM_
 
