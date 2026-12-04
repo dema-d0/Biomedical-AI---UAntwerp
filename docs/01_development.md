@@ -430,7 +430,7 @@ We reorganised the documents that support the implementation in perspective of t
 - the **development** file reports every step as agent work + human feedback and also reports all the critical decision/important notes that may emerge during the process of implementation;
 - the **methods and workflow** file explains the techical state of the project
 
-### 2026-12-01 – about Step 3 (split and leakage checks)
+### 2026-12-04 – about Step 3 (split and leakage checks)
 We verified in ('results/eda/perturbations.csv' and 'results/splits/summary.csv'), and indeed GEARS dropped 7 conditions, these can be tracked back to 3 different genes present in these conditions:
 - IER5L, it dropped 3 conditions with this gene, it's not very clear why this has been dropped.
 - KIAA1804, this apeard in one condition and was dropped, likely because this is an alternative/ older name for MAP3K21 (which was the one likely used in the GO graph) and thus not recognised.
