@@ -390,7 +390,7 @@ Asked by the team (plan: human feedback → restructuring → report); done befo
   - fig4: gene groups;
   - fig5: typical examples of predicted vs true Δ;
   - fig6: non-responsive offset, now with its formula and all 3 seeds computed in the notebook;
-  - fig7: scaling.
+  - fig7: scaling. Agent error found by the team during the human-feedback checks: the legend's lines were too short, so the dashed "perturbed mean" lines looked solid like GEARS. Fixed: two legends (colour = test group, line style = method); the plotted values are unchanged.
 - **Assumption (agent, for fig5):** the example of each group is the test perturbation with the **median** GEARS Pearson (seed 1), a rule fixed in the code, so the examples are typical and not chosen by eye.
 - **README rewritten** in the style of a reference repository suggested by the team: question and short answer, *Quick start* (read the results / install / reproduce), main results table, design with the leakage safeguards, structure, Colab, reproducibility, limitations.
 - **GEARS training curves: not available** (decided by the team: state it as a limitation). The per-epoch log was only printed on Colab; `meta.json` has no losses. Getting them would need all runs again (~10 GPU-hours).
