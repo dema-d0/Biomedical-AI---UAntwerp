@@ -33,7 +33,7 @@ export VC_DATA_DIR=/path/to/data               # optional: data folder (~2.5 GB)
 make test        # unit tests: a few seconds, no data needed
 make results     # every table and figure: 01 → 02 → 03 → 05 (CPU, ≥ 8 GB RAM)
 ```
-`make results` takes ~5–10 min the first time (data download and DE tests) and ~1.5 min afterwards. It runs the notebooks in order, because each one reads the outputs of the previous ones: 01 writes the DE gene lists, 02 the splits, 03 the baseline results, 05 compares them with GEARS. Single steps: `make eda`, `make split`, `make baselines`, `make evaluation`.
+`make results` takes ~5–10 min the first time (data download and DE tests) and ~1.5 min afterwards. Measured 5.4 min on a 16-core laptop; on a 2-core machine such as free Colab the DE tests take much longer (one of them ~13 min). It runs the notebooks in order, because each one reads the outputs of the previous ones: 01 writes the DE gene lists, 02 the splits, 03 the baseline results, 05 compares them with GEARS. Single steps: `make eda`, `make split`, `make baselines`, `make evaluation`.
 
 Expected outcome: every CSV and figure in `results/` and `figures/` is regenerated identically. Only the `code_commit` field of `results/splits/split_seed*.json` and the measured times in `results/eda/timings_seconds.csv` change (checked 2026-12-03).
 
