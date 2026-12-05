@@ -428,7 +428,7 @@ Perturbation pooling: It's to be noted that after pooling A+ctrl and ctrl+A, the
 After pooling, only 5 perturbations (instead of the pre-pooling 12) have fewer than 20 DE genes (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). Those 5 are the ones the metrics and the report use. We read the methods for the wilcoxon test and the pooling and saw that they passed the sanity check in the notebook.
 
 ### About Steps 1–2 (notebook explanations)
-We produced a better description of the EDA process and results.
+We reviewed the revised Markdown cells in the EDA notebook. They now explain the purpose of each section, how to interpret its tables and figures, and why the results matter for the next steps. This makes the notebook easier to follow without having to infer the rationale from the code.
 
 ### About supporting work (local environment)
 Local python environment works fine, the current requirements are listed correctly.
