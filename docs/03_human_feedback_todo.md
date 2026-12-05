@@ -16,7 +16,7 @@ Every check or decision the team still has to make on the agent's work, in one p
 | **B - code** | the computer scientist | R3, R5, R9, R11, R12, R14B (findings 6-10, b1-b4), R15B (method), R16C | Read the function named in the row, run `make test`, check one number by hand. |
 | **C - runs and logistics** | whoever did it | R4, R8 (EDA on Colab), R10 (GEARS run log), R6 (feedback on the notebook explanations), R17 (repo access for the professor) | Write down facts: what ran, where, how long. |
 
-Also still open (see *Done*): write **why** we chose seeds 1-3 (B1, Step 3) and the GPU plan (B2, Step 5).
+Also still open (see *Done*): write **why** we chose seeds 1-3 (B1, Step 3).
 
 **One item, step by step:**
 1. **What** = the question; **Where to check** = what to open.
@@ -46,7 +46,7 @@ Correction: none.
 
 | #   | What                                                                                                                                                                                                                         | Where to check                                                                            | Where to write                                                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| R17 | **Submission access:** the repository is private, so Prof. Bittremieux cannot open it. Decided by the team: make it **public** at submission, **MIT** licence (`LICENSE` on GitHub). Already done: commit e-mail set to the GitHub *noreply* address, secret scan of the whole history (`gitleaks`, nothing found), local paths removed from the current files. Still visible once public: the commit author e-mail of the older commits and older file versions in the git history. At submission: change the visibility; optional: tag the submitted commit. | GitHub → repo *Settings* → *Danger zone* → *Change visibility* | Human Feedback "about the restructuring and the report figures": what we chose |
+| R17 | **Submission access:** the repository is private, so Prof. Bittremieux cannot open it. At submission: change the visibility; optional: tag the submitted commit. | GitHub → repo *Settings* → *Danger zone* → *Change visibility* | Human Feedback "about the restructuring and the report figures": what we chose |
 
 ## Done
 - Steps 1-2 checks (preprocessing, labels, controls, DE genes, `summary.csv`), ticked in [01_development.md](01_development.md).
@@ -69,5 +69,7 @@ Correction: none.
 - R15B: We verified the bootstrap method, passed its targeted test (1 passed, 2 deselected), and confirmed that the pair_0_unseen strong-MSE estimate matches in both CSV files (0.421082).
 - R16A: all figures reviewed, one had some minor changes needed to the legend.
 - R16C: The first attempt failed because the Makefile ignored the supplied PYTHON= path and used the Python environment found on PATH, which lacked the project dependencies. This was a Makefile issue, not a project failure; after the Makefile fix, the clean-clone run completed in 5 min 24 s.
+- R17: Decided by the team: make the repository public at submission, MIT licence.\
+  Already done: secret scan of the whole history (`gitleaks`, nothing found), local paths removed from the current files.
 - B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. The reason is in the Human Feedback "about Step 4".
 - B2: GPU plan decided by the team. All 4 members run on free Colab T4s in parallel; if that is not possible, one member runs them overnight. The 3 main runs come first, then the 6 scaling runs. Results go to a shared Google Drive folder.
