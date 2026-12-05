@@ -3,7 +3,9 @@
 # GEARS training (notebook 04) needs a GPU and is run on Colab, not here: its test predictions are committed in results/gears/.
 
 PYTHON ?= python
-RUN_NB = cd notebooks && "$(PYTHON)" -m jupyter nbconvert --to notebook --execute --inplace
+# "python -m nbconvert", not "python -m jupyter nbconvert": the latter takes jupyter-nbconvert from PATH,
+# so with another Python environment active the notebooks would run in that environment.
+RUN_NB = cd notebooks && "$(PYTHON)" -m nbconvert --to notebook --execute --inplace
 
 .PHONY: help results eda split baselines evaluation test
 
