@@ -568,6 +568,10 @@ We also checked how the examples in Figure 5 were selected. The notebook uses th
 Decision: The seven figures cover the main results and are consistent with the evaluation notebook. Figure 4 should be checked for readability in the final report.
 - We noticed that in the legend for Fig. 7, the lines for GEARS and the "perturbed mean" appeared identical; the agent corrected this, and we have since re-examined the figure. This serves as a good example of supervision for the report.
 
+**Reproducibility run**:
+
+We ran *make results* from a clean clone on a Linux laptop (16 CPU cores, 30 GB RAM, CPU only), using the project’s Python 3.11 environment. The cold run downloaded about 2.4 GB and finished in 5 min 24 s, within the README’s 5–10 min estimate. A separate cached test-clone run took 64 s. The first attempt failed because the Makefile did not use the supplied PYTHON= path and selected an environment without the project dependencies; this was a Makefile issue, later corrected. In the clean clone, git status showed only the expected notebook, timing and split code_commit changes; all other CSVs and figures were regenerated identically.
+
 ---
 
 # Report notes
