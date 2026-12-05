@@ -83,7 +83,7 @@ All numbers, per gene group and per fraction: [notebooks/05_evaluation.ipynb](no
   - *non-responsive* = the rest.
 
   Also the % of the top-20 DE genes with the correct sign, and the Jaccard overlap between the predicted and the true top-20.
-- **Uncertainty:** mean ± s.d. over the 3 seeds. The advantage also gets a 95 % bootstrap CI, from 10,000 replicates that resample the test perturbations within each seed and group.
+- **Uncertainty:** mean ± s.d. over the 3 seeds. The advantage also gets a 95 % bootstrap CI, from 10,000 replicates that resample the test perturbations within each seed and group. The 22 intervals are not corrected for multiple comparisons.
 - **Scaling experiment:** 25 / 50 / 100 % of the training pairs, in nested subsets. All training singles are kept, and validation and test are fixed.
 - **Safeguards against leakage:**
   - automatic checks (`split.check_split`): no perturbation in two splits, and both labels of a single (`A+ctrl`, `ctrl+A`) in the same split;

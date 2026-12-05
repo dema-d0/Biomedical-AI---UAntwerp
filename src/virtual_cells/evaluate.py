@@ -69,7 +69,8 @@ def bootstrap_advantage(diffs: pd.DataFrame, groups, n_boot: int = 10_000, seed:
     (the number in ``advantage_by_group.csv``). In each bootstrap replicate the perturbations
     are resampled with replacement, separately for each seed and group, and the advantage is
     recomputed. This measures how much the result depends on **which test perturbations** were
-    drawn; the 3 trained models are kept fixed (training noise is shown by the s.d. over seeds).
+    drawn; the 3 trained models are kept fixed (the s.d. over seeds summarises the variation between
+    seeds, including both the split and the trained model).
 
     Returns (per group: estimate, CI, share of replicates > 0) and (for each pair of groups
     a, b: advantage(a) − advantage(b), CI, share of replicates > 0).

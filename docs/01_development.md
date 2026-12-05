@@ -361,7 +361,7 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 | 9-10 | Tests miss ties / NaN DE / < 20 significant genes; no test against the real data | True | Optional small tests |
 
 - **Limits of the review** (agent's reading): it did not really audit the GEARS patches and `mean_predictions` (§2 of the prompt), nor that baselines use training Δ only (§3), and it computed no confidence interval. These parts rely on the Step 4-5 checks and the team's checks (R10, R11).
-- **Bootstrap CIs (decided by the team, written by the agent).** `evaluate.bootstrap_advantage` + `05_evaluation.ipynb` §5b → `results/evaluation/advantage_bootstrap.csv`. 10,000 replicates; test perturbations resampled within each seed and group; the 3 trained models fixed; seed 0. Added after seeing the results, but it changes no metric, reference or group: it only adds uncertainty to §5. One new unit test (40 pass).
+- **Bootstrap CIs (decided by the team, written by the agent).** `evaluate.bootstrap_advantage` + `05_evaluation.ipynb` §5b → `results/evaluation/advantage_bootstrap.csv`. 10,000 replicates; test perturbations resampled within each seed and group; the 3 trained models fixed; seed 0. Added after seeing the results, but it changes no metric, reference or group: it only adds uncertainty to §5. One new unit test (40 pass). What it does and why, in plain words: [02 §7](02_methods_and_workflow.md#7-metrics).
   - MSE strong vs perturbed mean: 0.42 [0.31, 0.56] → 0.28 [0.22, 0.34] → 0.15 [0.10, 0.21] → 0.02 [−0.002, 0.05]. Every drop between neighbouring groups has a CI above 0 (0 → 1 unseen just: [0.01, 0.29]). Singles: GEARS ≈ perturbed mean.
   - Pearson all vs perturbed mean: +0.09 [0.03, 0.16] / +0.03 [−0.002, 0.06] / −0.08 [−0.11, −0.05] / −0.07 [−0.10, −0.04].
   - Additive vs GEARS, 0 unseen: GEARS worse, CIs well below 0 (MSE strong −0.09 [−0.12, −0.05]).
@@ -376,7 +376,7 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 | b3 | 22 intervals without multiple-comparison correction | Already stated | Kept in Report notes and README |
 | b4 | Light per-epoch training evaluation (100 batches) does not change training or selection | Agree | None |
 
-- ☐ Team: decide on each finding (Human Feedback "about Step 7").
+- ☑ Team: decide on each finding (Human Feedback "about Step 7").
 
 ## Supporting work - repository restructuring and report figures
 Asked by the team (plan: human feedback → restructuring → report); done before the team started the human feedback, so the paths in the docs are final.
@@ -532,6 +532,15 @@ Decision: We agree with these corrections and limitations and will make sure the
 
 Correction :  The report wording and numbers should reflect these findings.
 
+- **Finding 1 (gene selection):** covered in the above paragraph
+- **Finding 2 (Non-responsive offset):**\
+  We checked this together with R13. The offset formula and results for all three seeds are documented in Step 6.
+- **Finding 5 (Bootstrap code):**\
+  We verified that the bootstrap resamples test perturbations with replacement within each seed and group, while keeping the three trained models fixed. It uses 10,000 replicates with seed 0 and calculates 95% percentile intervals.\
+  The synthetic bootstrap test passed (1 passed, 2 deselected).\
+  We checked that the pair_0_unseen strong-MSE estimate is 0.421082 in both CSV files.
+- **Finding 5 (Bootstrap wording, b2, b3):**\
+  The CIs show how results change when test perturbations are resampled; the models and splits stay fixed. For MSE strong, all group differences exclude zero; GEARS’s advantage over perturbed mean excludes zero for 0/1/2 unseen groups, but not for singles. For Pearson, the 0–1 and 2–single differences include zero; GEARS’s advantage is above zero for 0 unseen, unclear for 1, and below zero for 2 and singles. Additive is better for 0-unseen pairs on both metrics. The 22 intervals are unadjusted.
 - **Finding 6 (difficulty groups):**\
   Confirmed: a gene is "seen" only if its single perturbation is in training. This matches the protocol and the manual R3 check. Decision: no code change.
 - **Finding 7 (reverse-order pairs):**\
@@ -662,7 +671,7 @@ Material for the report, in the order of the work. Each note says which report s
 - Gene selection: the 5,045 genes were selected by the GEARS authors on all cells, test cells included. Our own pipeline uses no test data, but the report must not claim fully held-out preprocessing.
 - DE genes with fewer than 20 significant genes: **5** perturbations on the pooled lists used for the metrics (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The "12" in the Human Feedback on Steps 1-2 was counted before pooling `A+ctrl`/`ctrl+A`.
 - Group sizes vary by seed (0 unseen 9-15, 2 unseen 12-14): give the range, not "13".
-- Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31-0.56) for pairs of seen genes to 0.15 (0.10-0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, −0.002-0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included (it is shown separately by the s.d. over seeds); (2) 22 intervals are reported without correction for multiple comparisons.
+- Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31-0.56) for pairs of seen genes to 0.15 (0.10-0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, −0.002-0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included; the s.d. over seeds summarises the variation between seeds, including both the split and the trained models; (2) 22 intervals are reported without correction for multiple comparisons.
 - Agent development record: example of an independent review by a different agent (Copilot) and how its findings were checked.
 
 ## Figures, reproduction and limitations after the restructuring (Methods, Results, Limitations)
