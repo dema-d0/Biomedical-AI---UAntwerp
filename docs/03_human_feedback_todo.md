@@ -44,7 +44,7 @@ Correction: none.
 
 | #   | What                                                                                                                                                                                                                         | Where to check                                                                            | Where to write                                                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| R17 | **Submission access:** the repository is private, so Prof. Bittremieux cannot open it. At submission: change the visibility; optional: tag the submitted commit. | GitHub → repo *Settings* → *Danger zone* → *Change visibility* |  |
+| -   | none open | | |
 
 ## Done
 - Steps 1-2 checks (preprocessing, labels, controls, DE genes, `summary.csv`), ticked in [01_agent_development_log.md](01_agent_development_log.md).
@@ -68,6 +68,7 @@ Correction: none.
 - R16A: all figures reviewed, one had some minor changes needed to the legend.
 - R16C: The first attempt failed because the Makefile ignored the supplied PYTHON= path and used the Python environment found on PATH, which lacked the project dependencies. This was a Makefile issue, not a project failure; after the Makefile fix, the clean-clone run completed in 5 min 24 s.
 - R17: Decided by the team: make the repository public at submission, MIT licence.\
-  Already done: secret scan of the whole history (`gitleaks`, nothing found), local paths removed from the current files.
+  Already done: secret scan of the whole history (`gitleaks`, nothing found), local paths removed from the current files.\
+  The repository was made public at submission.
 - B3: scaling subsampling decided by the team: option (c), keep all training singles and subsample the training pairs. Implemented in `scaling_subset`; baselines rerun. The reason is in the Human Feedback "about Step 4".
 - B2: GPU plan decided by the team. All 4 members run on free Colab T4s in parallel; if that is not possible, one member runs them overnight. The 3 main runs come first, then the 6 scaling runs. Results go to a shared Google Drive folder.

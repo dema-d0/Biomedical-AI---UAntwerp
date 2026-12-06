@@ -122,7 +122,7 @@ docs/               methods, development log, team checks (start at docs/00_READ
 ## Running on Colab
 Every notebook also runs on Google Colab with *Runtime → Run all*. Run them in the order 01, 02, 03, 05; only 04 (GEARS training) needs a GPU.
 1. Open the notebook: <https://colab.research.google.com/github/dema-d0/Biomedical-AI---UAntwerp/blob/main/notebooks/01_eda.ipynb>. For the other notebooks, replace `01_eda` with `02_split`, `03_baselines`, `04_gears_training` or `05_evaluation`.
-2. **While the repository is private:**
+2. The repository is public, so no GitHub token is needed. **Only if the repository is private:**
    - allow Colab to access your GitHub account, including private repositories;
    - create a GitHub **classic** token with the `repo` scope (fine-grained tokens cannot read a repository owned by another personal account);
    - save the token as the Colab secret `GITHUB_TOKEN` (key icon), with *Notebook access* on.
