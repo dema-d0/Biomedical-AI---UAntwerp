@@ -411,11 +411,10 @@ Asked by the team before the submission.
   - fig2 (report Figure 1): readable legend names ("no change (MSE only)", "perturbed mean", "matching mean" and "additive" marked "pair, 0 unseen only"), one legend above the panels;
   - fig5 (report Figure 4): legend moved above the panels, so it hides no point;
   - `figures/eda/top20_overlap_gears.png` (not in the report): one bar per k/20. The old bin edges fell exactly on the values k/20, so some bars were merged and others looked empty; the median (0.80) does not change.
-  - Notebooks 01 and 05 rerun: every other figure and CSV file is identical (only the EDA timings change). Report Figures 1 and 4 must be replaced with the new files.
+  - Notebooks 01 and 05 rerun: every other figure and CSV file is identical (only the EDA timings change). In the final report these are Figures 2 and 5 (the design figure became Figure 1).
 - **Not changed:** fig3 (per-seed dots) and fig6 (colours of the right panel) need their caption; in the EDA PCA/UMAP figure the legend covers a few points; a harmless FutureWarning in notebook 05.
 - **Report updated on Drive meanwhile:** the team then filled in "Group contributions" in the report; the agent re-applied the same corrections to that version (no other text had changed).
 - **File name and hyphens:** this file was renamed from `01_development.md` to `01_agent_development_log.md` (decided by the team: the agent development record cites it as the full log), with every reference updated; typographic dashes in 01 and 03 replaced by plain hyphens (asked by the team).
-- ☐ Team: accept or reject the tracked changes in the report and replace report Figures 1 and 4 (Human Feedback "about the report draft check").
 
 ---
 
@@ -474,6 +473,10 @@ We found that:
 - The baseline notebook uses the same saved splits and only uses training data for its predictions.
 
 **Decision:** We agree with the updated difficulty-group assignment and using the same splits for GEARS and the baselines.
+
+We chose three seeds as a practical balance: they allow us to report mean ± standard deviation while keeping compute manageable on the free Colab T4s; each run took about an hour.
+
+We use seeds 1-3 consistently for both the perturbation split and GEARS training; this is a compute-budget choice, not a claim that three seeds capture all variability.
 
 We compared the three seed-1 pairs in `test_groups.csv` with their single perturbations in `split_seed1.json`. We checked by hand CNN1+MAPK1 - both singles in train (0 unseen); BCL2L11+BAK1- BAK1 in train, BCL2L11 in test (1 unseen); DUSP9+KLF1 - DUSP9 in test, KLF1 in val (2 unseen). The counts match our groups; DUSP9+KLF1 is `pair_2_unseen`, while GEARS labels it `pair_1_unseen`, because neither single is in the final training split.
 
@@ -589,9 +592,6 @@ Decision: The seven figures cover the main results and are consistent with the e
 **Reproducibility run**:
 
 We ran *make results* from a clean clone on a Linux laptop (16 CPU cores, 30 GB RAM, CPU only), using the project’s Python 3.11 environment. The cold run downloaded about 2.4 GB and finished in 5 min 24 s, within the README’s 5-10 min estimate. The agent’s cached test-clone run took 64 s. The first attempt failed because the Makefile did not use the supplied PYTHON= path and selected an environment without the project dependencies; this was a Makefile issue, later corrected. In the clean clone, git status showed only the expected notebook, timing and split code_commit changes; all other CSVs and figures were regenerated identically.
-
-### About the report draft check
-_TO BE FILLED BY THE TEAM_
 
 ---
 

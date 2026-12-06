@@ -16,8 +16,6 @@ Every check or decision the team still has to make on the agent's work, in one p
 | **B - code** | the computer scientist | R3, R5, R9, R11, R12, R14B (findings 6-10, b1-b4), R15B (method), R16C | Read the function named in the row, run `make test`, check one number by hand. |
 | **C - runs and logistics** | whoever did it | R4, R8 (EDA on Colab), R10 (GEARS run log), R6 (feedback on the notebook explanations), R17 (repo access for the professor) | Write down facts: what ran, where, how long. |
 
-Also still open (see *Done*): write **why** we chose seeds 1-3 (B1, Step 3).
-
 **One item, step by step:**
 1. **What** = the question; **Where to check** = what to open.
 2. Check it. A check is something you *did*, e.g. "opened `results/splits/split_seed1.json`: `AHR+KLF1` is in `test`, `AHR+ctrl` in `train`, `KLF1+ctrl` in `val` → 1 unseen gene, as in `results/splits/test_groups.csv` (GEARS's own label says 0 unseen: this is the R1 case) ✔".
@@ -47,13 +45,12 @@ Correction: none.
 | #   | What                                                                                                                                                                                                                         | Where to check                                                                            | Where to write                                                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | R17 | **Submission access:** the repository is private, so Prof. Bittremieux cannot open it. At submission: change the visibility; optional: tag the submitted commit. | GitHub → repo *Settings* → *Danger zone* → *Change visibility* |  |
-| R18 | **Report corrections:** the agent checked the report draft against the results and made a copy with its corrections as tracked changes. Accept or reject each change, then carry the final text into the report on Drive. Also replace report Figures 1 and 4 with the new [fig2_main_by_group.png](../figures/evaluation/fig2_main_by_group.png) and [fig5_examples.png](../figures/evaluation/fig5_examples.png) (clearer legends, same numbers). | the corrected copy of the report draft (tracked changes); for each number, `results/evaluation/summary_main.csv` and `advantage_bootstrap.csv` | Human Feedback "about the report draft check" |
 
 ## Done
 - Steps 1-2 checks (preprocessing, labels, controls, DE genes, `summary.csv`), ticked in [01_agent_development_log.md](01_agent_development_log.md).
 - R7: agent note removed from the Steps 1-2 feedback (EDA results and decisions).
 - Authors filled in the README.
-- B1: seeds 1, 2, 3 confirmed by the team (ticked in Step 3 *Decisions*). Still to write in the Human Feedback of Step 3: why this choice.
+- B1: seeds 1, 2, 3 confirmed by the team (ticked in Step 3 *Decisions*); why this choice: Human Feedback of Step 3.
 - R1: **Difficulty groups** recomputed from the real training set, not GEARS's labels (3-19 test perturbations per seed change group). Confirmed by the team.
 - R2: **Test set = GEARS's 276 labels** (7 conditions outside the GO graph dropped, for baselines too). This was confirmed by the team. The dropping of the 7 labels was confirmed in the summary csv’s.
 - R3: confirmed the split checks
