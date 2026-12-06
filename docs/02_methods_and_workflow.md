@@ -2,7 +2,7 @@
 
 The reference document for the workflow and the methods, with the reasoning behind each choice.
 - **Report:** the Methods section and the Limitations paragraph start from here.
-- **Updating this file:** when a decision changes, change it here and record the reason in [01_development.md](01_development.md).
+- **Updating this file:** when a decision changes, change it here and record the reason in [01_agent_development_log.md](01_agent_development_log.md).
 
 Sources: the specification agreed with the supervisor (Prof. Wout Bittremieux) after the feedback on the implementation proposal, and the GEARS paper (Roohani et al., *Nat. Biotechnol.* 2024).
 
@@ -19,13 +19,13 @@ Scope of the claims: the dataset has a single cell line (K562), so we can only c
 | # | Step | Output | Status | Details |
 |---|---|---|---|---|
 | 0 | Scientific design (questions, data, metrics, baselines) | Specification agreed with the supervisor | ✅ | this file |
-| 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ | [01_development.md](01_development.md) Step 0 |
-| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/`, `figures/eda/` | ✅ run, decisions confirmed by the team | [01_development.md](01_development.md) Steps 1–2 |
-| 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ (team check pending) | §4 |
+| 1 | Environment + data loading | `print(adata)`, structure verified, pinned `requirements.txt` | ✅ | [01_agent_development_log.md](01_agent_development_log.md) Step 0 |
+| 2 | EDA | `notebooks/01_eda.ipynb`, `results/eda/`, `figures/eda/` | ✅ run, decisions confirmed by the team | [01_agent_development_log.md](01_agent_development_log.md) Steps 1–2 |
+| 3 | Split + leakage checks | `notebooks/02_split.ipynb`, `results/splits/` | ✅ (checked by the team) | §4 |
 | 4 | Baselines (before GEARS) | `notebooks/03_baselines.ipynb`, first results table (`results/baselines/`) | ✅ (checked by the team) | §6 |
-| 5 | GEARS training (3 seeds + scaling) | `notebooks/04_gears_training.ipynb`, `results/gears/` (predictions + run info), training times | ✅ 9 runs done (team check pending) | §5 |
-| 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/`, report figures `figures/evaluation/fig1–fig7` | ✅ (team check pending) | §7–8 |
-| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_development.md` | 🟡 two reviews done (Copilot); team triage pending | §10 |
+| 5 | GEARS training (3 seeds + scaling) | `notebooks/04_gears_training.ipynb`, `results/gears/` (predictions + run info), training times | ✅ 9 runs done (checked by the team) | §5 |
+| 6 | Evaluation + scaling experiment | `notebooks/05_evaluation.ipynb`, `results/evaluation/`, report figures `figures/evaluation/fig1–fig7` | ✅ (checked by the team) | §7–8 |
+| 7 | Critical review (separate agent session) + independent human checks | Review notes, `01_agent_development_log.md` | ✅ two reviews done (Copilot); findings checked by the team (R14-R16) | §10 |
 
 **Notebooks** are numbered in execution order (renamed in the restructuring; before, 03 was GEARS and 04 the baselines): 01 EDA → 02 split → 03 baselines → 04 GEARS training (GPU, Colab) → 05 evaluation. `make results` runs 01 → 02 → 03 → 05 on the committed GEARS predictions; tables go to `results/`, figures to `figures/`.
 
@@ -59,7 +59,7 @@ Why the baselines come before GEARS: they force us to understand Δ and the data
 - **Group definition:** "seen" = perturbed in the final training set. GEARS assigns its groups before moving 10 % of the training genes to validation, so its labels differ from ours for 3–19 test perturbations per seed; we use ours.
 - **Sizes per seed** (test, pooled perturbations): 0 unseen 9–15, 1 unseen 44–52, 2 unseen 12–14, unseen single 26.
 - **Rule:** in our pipeline, test perturbations are never used before the final evaluation (the inherited HVG gene selection of the GEARS file used all cells: see Limitations, 01 Report notes *Data and EDA findings*). This covers graph building, gene selection, normalisation statistics and any choice of model or hyperparameters.
-- **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [01_development.md](01_development.md) Step 0).
+- **EDA exception:** the EDA describes the full dataset, but it may not drive any choice (scope rule in [01_agent_development_log.md](01_agent_development_log.md) Step 0).
 
 ## 5. Model: GEARS
 - `cell-gears` (PyTorch Geometric), **trained from scratch** on our split, with no pretrained weights.
@@ -122,10 +122,10 @@ All metrics are computed on **Δ, never on raw expression**.
 - The additive and matching-mean baselines use only singles, so they do not change with the fraction; perturbed mean does.
 
 ## 9. Limitations (for the report)
-Kept in one place only: [01_development.md](01_development.md), Report notes (*Methodological decisions and limitations*, *After the critical review* and *Figures, reproduction and limitations after the restructuring*), with suggested report wording. The README has the short list.
+Kept in one place only: [01_agent_development_log.md](01_agent_development_log.md), Report notes (*Methodological decisions and limitations*, *After the critical review* and *Figures, reproduction and limitations after the restructuring*), with suggested report wording. The README has the short list.
 
 ## 10. Human verification (cannot be delegated to the agent)
-The checks for each step are listed in [01_development.md](01_development.md) (☐ items under each step). The team's validation goes under its "Human Feedback" heading.
+The checks for each step are listed in [01_agent_development_log.md](01_agent_development_log.md) (☐ items under each step). The team's validation goes under its "Human Feedback" heading.
 
 ## 11. Deliverables (course guidelines)
 - Project specification (1 page). ✅ Submitted.
@@ -136,5 +136,5 @@ The checks for each step are listed in [01_development.md](01_development.md) (�
   - tests;
   - one command or notebook that reproduces the main results.
 - Scientific report (5–10 pages): Introduction, Methods, Results, Discussion, group contributions.
-- Agent development record (1–2 pages), built from [01_development.md](01_development.md).
+- Agent development record (1–2 pages), built from [01_agent_development_log.md](01_agent_development_log.md).
 - Deadline: **6 December 2026**.

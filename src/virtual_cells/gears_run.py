@@ -1,9 +1,9 @@
 """Train GEARS on one of our splits and save its test predictions.
 
-One *run* = one (seed, fraction of training perturbations). For each run:
+One *run* = one (seed, fraction of training pairs). For each run:
 - the split comes from ``results/splits/split_seed{seed}.json`` (Step 3), reduced
-  to ``frac`` of the training perturbations for the scaling experiment
-  (``virtual_cells.split.scaling_subset``); validation and test never change;
+  to ``frac`` of the training pairs for the scaling experiment, keeping all training
+  singles (``virtual_cells.split.scaling_subset``); validation and test never change;
 - GEARS is trained from scratch with the default hyperparameters of cell-gears 0.1.2;
   GEARS builds its co-expression graph from the **training** cells of this run only.
   Its cache file is deleted first, and its name is made unique per run, because GEARS

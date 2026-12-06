@@ -137,7 +137,7 @@ def group_table(split: dict, subgroups: dict, which: str = "test") -> pd.DataFra
 def scaling_subset(split: dict, frac: float, seed: int) -> dict:
     """Scaling experiment: keep all training singles and a fraction of the training **pairs**.
 
-    Team decision 2026-12-02 (option c, docs/01_development.md Step 4): sampling all
+    Team decision 2026-12-02 (option c, docs/01_agent_development_log.md Step 4): sampling all
     training perturbations would also remove singles, and test pairs would move from
     "0 unseen" to "1/2 unseen" (the 0-unseen group empties at 25 %). Keeping every
     training single keeps the difficulty groups identical across fractions, so only

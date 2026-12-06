@@ -16,7 +16,7 @@ Group project for the **Biomedical Artificial Intelligence** course, University 
 | Report figures (design, main results, advantage with CIs, gene groups, examples, non-responsive offset, scaling) | [figures/evaluation/](figures/evaluation/) `fig1_…` to `fig7_…` |
 | Main table (100 % of the training data, mean ± s.d. over 3 seeds) | [results/evaluation/summary_main.csv](results/evaluation/summary_main.csv) |
 | Confidence intervals of GEARS's advantage | [results/evaluation/advantage_bootstrap.csv](results/evaluation/advantage_bootstrap.csv) |
-| Every notebook, executed, with its outputs and findings | [notebooks/](notebooks/) |
+| Every notebook, executed, with its outputs and findings (04, GEARS training, ran on Colab and is saved without outputs; its run info is in `results/gears/<run>/meta.json`) | [notebooks/](notebooks/) |
 | Method, decisions, development log, report notes | [docs/](docs/00_README.md) |
 
 ### 2 · Install (local, Linux/macOS, Python 3.11)
@@ -151,7 +151,7 @@ Every notebook also runs on Google Colab with *Runtime → Run all*. Run them in
   - the bootstrap CIs cover the choice of test perturbations, not training noise, and the 22 intervals are not corrected for multiple comparisons.
 - **No training curves:** GEARS's per-epoch training and validation errors were only printed in the Colab log, not saved.
 - **GEARS 0.1.2 ignores `test_batch_size`,** so validation and test also run in batches of 32. Predictions are summed batch by batch, so this does not change them.
-- **Data label:** the GEARS file labels the cells `A549`, but marker genes show they are K562 ([docs/01_development.md](docs/01_development.md), Report notes).
+- **Data label:** the GEARS file labels the cells `A549`, but marker genes show they are K562 ([docs/01_agent_development_log.md](docs/01_agent_development_log.md), Report notes).
 
 ## Tests
 `make test` (or `pytest tests/`). The tests need no download and cover:
@@ -167,11 +167,11 @@ Every notebook also runs on Google Colab with *Runtime → Run all*. Run them in
 ## Documentation and use of AI
 | File | Content |
 |---|---|
-| [docs/01_development.md](docs/01_development.md) | what we did per step, decisions, the team's human feedback, report notes |
+| [docs/01_agent_development_log.md](docs/01_agent_development_log.md) | what we did per step, decisions, the team's human feedback, report notes |
 | [docs/02_methods_and_workflow.md](docs/02_methods_and_workflow.md) | the method and the status of every step |
 | [docs/03_human_feedback_todo.md](docs/03_human_feedback_todo.md) | the checks the team still has to do, and how to do them |
 
-Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. Two critical reviews were done by a separate agent (GitHub Copilot) in a separate session ([docs/reviews/](docs/reviews/): prompts and reports). What the agents did, and how the team checked their work, is in [docs/01_development.md](docs/01_development.md).
+Parts of the code and documentation were written with an AI coding agent (Claude Code), under the team's supervision. Two critical reviews were done by a separate agent (GitHub Copilot) in a separate session ([docs/reviews/](docs/reviews/): prompts and reports). What the agents did, and how the team checked their work, is in [docs/01_agent_development_log.md](docs/01_agent_development_log.md).
 
 ## References
 - Norman T. M. et al. (2019). Exploring genetic interaction manifolds constructed from rich single-cell phenotypes. *Science* 365, 786–793.

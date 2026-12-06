@@ -183,7 +183,7 @@ The tests show that each check fails on a split built to break it.
 | 2 | 15 | 51 | 14 | 26 | 106 | 105 | 19 |
 | 3 | 9 | 52 | 13 | 26 | 100 | 100 | 30 |
 
-**Decisions** (proposed by the agent; ☐ to be confirmed by the team):
+**Decisions** (proposed by the agent; to be confirmed by the team):
 - ☑ Difficulty groups are recomputed from the final training set, not taken from GEARS's labels (as `CLAUDE.md` asks).
 - ☑ Seeds 1, 2, 3, used both for the split and for GEARS training. GEARS's default seed is 1; the paper used 5 splits. *(Confirmed by the team.)*
 - ☑ The split is kept on GEARS's 276 labels (7 conditions outside its GO graph dropped). Baselines are evaluated on the same test set.
@@ -241,7 +241,7 @@ Removing training perturbations also removes singles, so test pairs move from "0
 
 This follows the agreed design (sample perturbations, recompute the groups), but it means the scaling experiment cannot compare the 0-unseen group across fractions.
 
-**Why it happens.** A test pair A+B is "0 unseen" only if both A and B are perturbed alone somewhere in training. Sampling training perturbations at random removes singles too, so pairs drift to "1 unseen" and "2 unseen". The 2-unseen group grows from 12-14 to 54-61 while 0-unseen empties. So between 100 % and 25 % two things change at once — how much data the model saw, and which group each test pair is in — and the two effects cannot be separated.
+**Why it happens.** A test pair A+B is "0 unseen" only if both A and B are perturbed alone somewhere in training. Sampling training perturbations at random removes singles too, so pairs drift to "1 unseen" and "2 unseen". The 2-unseen group grows from 12-14 to 54-61 while 0-unseen empties. So between 100 % and 25 % two things change at once - how much data the model saw, and which group each test pair is in - and the two effects cannot be separated.
 
 ### **The three options:**
 
@@ -249,10 +249,10 @@ This follows the agreed design (sample perturbations, recompute the groups), but
 |---|---|---|---|
 | (a) keep as is | sample training perturbations at random | 0-unseen: 15 → 0-3 pairs; empty for seed 2 at 25 % | the scaling curve cannot be read for 0-unseen (no group, or 3 pairs = noise) |
 | (b) sample genes | a gene's single **and** its pairs go in or out together | still shifting: removing a gene still moves its pairs to 1/2-unseen | conceptually clean but does not fix the problem |
-| (c) keep all singles, subsample only the pairs | the training singles (68 per seed) stay at every fraction; only the training pairs (32-39 per seed) are reduced | groups stay **stable** across 100/50/25 % | the varied quantity is "how many combinations", not "how many genes" — a narrower claim; at 25 % training still has ~77 of 107 perturbations (68 singles + ~9 pairs), so the fractions refer to pairs only |
+| (c) keep all singles, subsample only the pairs | the training singles (68 per seed) stay at every fraction; only the training pairs (32-39 per seed) are reduced | groups stay **stable** across 100/50/25 % | the varied quantity is "how many combinations", not "how many genes" - a narrower claim; at 25 % training still has ~77 of 107 perturbations (68 singles + ~9 pairs), so the fractions refer to pairs only |
 
 **Suggested answer: (c).** → **Decided by the team: (c).** Implemented right after (agent): `scaling_subset` keeps all training singles and samples the training pairs (nested, one order per seed); test `test_scaling_subsets_keep_singles_and_nest_pairs`. Baselines rerun: the groups are now identical at 100 / 50 / 25 % (e.g. seed 1: 15 / 44 / 12 / 26), with 107 / 88 / 78 training perturbations for seed 1.
-- It keeps the four difficulty groups comparable across fractions, so the only thing that changes is the amount of training data — the variable the research question is about. Validation and test stay fixed as before.
+- It keeps the four difficulty groups comparable across fractions, so the only thing that changes is the amount of training data - the variable the research question is about. Validation and test stay fixed as before.
 - (a) does not answer the question for the 0-unseen group: with 0-3 pairs there is nothing to plot. (b) has the same drift as (a).
 - Honest cost, to state in the report: *"we subsample combinatorial perturbations only, keeping all single perturbations in training, so that test difficulty groups remain comparable across data fractions."* The experiment then measures generalisation as a function of the number of **combinations** seen, not of the number of perturbed genes seen.
 - Practical note: (b) and (c) change `scaling_subset`, so the GEARS scaling runs (50 % and 25 %) must wait for this decision. The main runs (100 %) are not affected and can start first.
@@ -315,7 +315,7 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 **What.** [notebooks/05_evaluation.ipynb](../notebooks/05_evaluation.ipynb) scores the 9 GEARS runs with the same Δ, DE gene groups and metric code as the baselines, and compares them per difficulty group, per gene group and per fraction. CPU only, ~10 s after loading the data. Outputs: `results/evaluation/`.
 
 **How.**
-- `virtual_cells.evaluate.pooled_deltas`: GEARS stores mean predicted / true expression per test **label**; the two labels of a single (`A+ctrl`, `ctrl+A`) are combined weighted by their cells, then Δ = mean − control mean (tested in `tests/test_evaluate.py`).
+- `virtual_cells.evaluate.pooled_deltas`: GEARS stores mean predicted / true expression per test **label**; the two labels of a single (`A+ctrl`, `ctrl+A`) are combined weighted by their cells, then Δ = mean - control mean (tested in `tests/test_evaluate.py`).
 - Checks per run (asserts): test perturbations = split test set = baseline test set; same genes; **true Δ of GEARS = Δ from the data** (max error 1e-5), so GEARS and baselines are scored against the same truth.
 - Difficulty groups recomputed from each run's training set (as for the baselines).
 - **Assumption (agent, to confirm):** the reference baselines for "GEARS's advantage" were fixed from the method (§6), not picked from results: perturbed mean in every group, additive for 0-unseen pairs. The advantage is a paired difference on the same perturbations.
@@ -331,9 +331,9 @@ It only proves that the pipeline works; the numbers mean nothing after 1 epoch o
 
 n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 52, 2 unseen 12 / 14 / 13, single 26 (`results/splits/summary.csv`); the table shows the mean (point raised by the Step 7 review).
 
-- **Research question: yes, the advantage shrinks.** GEARS − perturbed mean on MSE strong: 0.42 → 0.28 → 0.15 → 0.02 (0 / 1 / 2 unseen / single). On Pearson over all genes GEARS is ahead only for 0 and 1 unseen, behind for 2 unseen and singles.
+- **Research question: yes, the advantage shrinks.** GEARS - perturbed mean on MSE strong: 0.42 → 0.28 → 0.15 → 0.02 (0 / 1 / 2 unseen / single). On Pearson over all genes GEARS is ahead only for 0 and 1 unseen, behind for 2 unseen and singles.
 - **Additive beats GEARS on the 0-unseen pairs** on every metric.
-- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean in the three pair groups (0.0039 vs ~0.0006) and ~2.6× for unseen singles (0.0013 vs 0.0005). (Agent error corrected during the human-feedback checks: an earlier version said "the same in every group", which holds only for the pairs.) ~72 % of it is a per-gene offset shared by all test perturbations in seed 1 (56 % in seed 2, 66 % in seed 3); share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ on the non-responsive genes of the 100 % test perturbations and r̄_g the mean of r for gene g (recomputed after the Step 7 review). Mean predicted Δ on these genes +0.031 / +0.020 / +0.026 vs true +0.003. The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
+- **Unexpected (agent found it, needs a team check):** GEARS's MSE on non-responsive genes is ~6× that of perturbed mean in the three pair groups (0.0039 vs ~0.0006) and ~2.6× for unseen singles (0.0013 vs 0.0005). (Agent error corrected during the human-feedback checks: an earlier version said "the same in every group", which holds only for the pairs.) ~72 % of it is a per-gene offset shared by all test perturbations in seed 1 (56 % in seed 2, 66 % in seed 3); share = Σ_g n_g·r̄_g² / Σ r², with r = predicted - true Δ on the non-responsive genes of the 100 % test perturbations and r̄_g the mean of r for gene g (recomputed after the Step 7 review). Mean predicted Δ on these genes +0.031 / +0.020 / +0.026 vs true +0.003. The truth is verified, so we read it as a property of the trained model, not an evaluation bug; we could not test this further without re-running GEARS.
 - **Scaling: GEARS is almost flat** across 25 / 50 / 100 % of the training pairs (only 1 unseen improves, MSE strong 0.27 → 0.24); additive is flat by construction.
 - Gene groups: GEARS improves over perturbed mean on the **weak** genes for 0 and 1 unseen (Pearson 0.80 vs 0.67; 0.70 vs 0.62), not for 2 unseen and singles.
 
@@ -362,9 +362,9 @@ n differs per seed (seeds 1 / 2 / 3): 0 unseen 15 / 15 / 9, 1 unseen 44 / 51 / 5
 
 - **Limits of the review** (agent's reading): it did not really audit the GEARS patches and `mean_predictions` (§2 of the prompt), nor that baselines use training Δ only (§3), and it computed no confidence interval. These parts rely on the Step 4-5 checks and the team's checks (R10, R11).
 - **Bootstrap CIs (decided by the team, written by the agent).** `evaluate.bootstrap_advantage` + `05_evaluation.ipynb` §5b → `results/evaluation/advantage_bootstrap.csv`. 10,000 replicates; test perturbations resampled within each seed and group; the 3 trained models fixed; seed 0. Added after seeing the results, but it changes no metric, reference or group: it only adds uncertainty to §5. One new unit test (40 pass). What it does and why, in plain words: [02 §7](02_methods_and_workflow.md#7-metrics).
-  - MSE strong vs perturbed mean: 0.42 [0.31, 0.56] → 0.28 [0.22, 0.34] → 0.15 [0.10, 0.21] → 0.02 [−0.002, 0.05]. Every drop between neighbouring groups has a CI above 0 (0 → 1 unseen just: [0.01, 0.29]). Singles: GEARS ≈ perturbed mean.
-  - Pearson all vs perturbed mean: +0.09 [0.03, 0.16] / +0.03 [−0.002, 0.06] / −0.08 [−0.11, −0.05] / −0.07 [−0.10, −0.04].
-  - Additive vs GEARS, 0 unseen: GEARS worse, CIs well below 0 (MSE strong −0.09 [−0.12, −0.05]).
+  - MSE strong vs perturbed mean: 0.42 [0.31, 0.56] → 0.28 [0.22, 0.34] → 0.15 [0.10, 0.21] → 0.02 [-0.002, 0.05]. Every drop between neighbouring groups has a CI above 0 (0 → 1 unseen just: [0.01, 0.29]). Singles: GEARS ≈ perturbed mean.
+  - Pearson all vs perturbed mean: +0.09 [0.03, 0.16] / +0.03 [-0.002, 0.06] / -0.08 [-0.11, -0.05] / -0.07 [-0.10, -0.04].
+  - Additive vs GEARS, 0 unseen: GEARS worse, CIs well below 0 (MSE strong -0.09 [-0.12, -0.05]).
   - **Assumption (agent):** the CI covers which perturbations are in the test set, not training noise (3 seeds only); no correction for multiple comparisons (22 intervals). State both in the report.
 - **Second review round (requested by the team):** prompt [reviews/review2_prompt.md](reviews/review2_prompt.md) for the parts the first review did not cover: GEARS patches and `mean_predictions`, baselines on training Δ only, the new bootstrap. Report: [reviews/review2_report.md](reviews/review2_report.md).
 - **Second review (Copilot, new chat).** Report [reviews/review2_report.md](reviews/review2_report.md); `git status` clean afterwards. No bug found. Verified independently: GEARS defaults, from scratch (no `load_pretrained`), the patches do not change loss, training batches or validation-based epoch selection; co-expression graph from each run's training conditions only; `ctrl_mean` identical to the data (error 0.0); perturbed mean recomputed exactly (error 0.0); bootstrap reproduced, and with another seed (12345) no CI changes side of 0. Four minor findings, agent check and action:
@@ -397,7 +397,25 @@ Asked by the team (plan: human feedback → restructuring → report); done befo
 - **Human-feedback guide** moved into `03_human_feedback_todo.md` (who does what, how to write a check, template), so the team has to look at 3 files at most.
 - **Privacy pass before submission (asked by the team):** absolute paths of a team member's computer removed from the saved notebook outputs and from the links of `reviews/review1_report.md` (note added at its top; text unchanged); the setup cell of every notebook now calls `virtual_cells.hide_local_paths`, so printed paths and warnings show `<repo>` and `~` however the notebook is run (Jupyter, VS Code, `make`), and `tests/test_privacy.py` fails if a saved notebook shows a home folder (`make test`: 46 tests pass; a full `make results` rerun gave clean outputs and identical tables and figures); one personal detail removed from Step 5. No secrets or tokens were found in the tracked files. Still visible to anyone with access: the commit author e-mail and older file versions in the git history (see R17).
 - **Human-feedback checks:** the agent guided the team through them one item at a time (what to open, what to run, where to write). The checks and the feedback text are the team's.
-- ☐ Team: look at the 7 report figures (Human Feedback "about the restructuring and the report figures").
+- ☑ Team: look at the 7 report figures (Human Feedback "about the restructuring and the report figures").
+
+## Supporting work - report draft check and final consistency pass
+Asked by the team before the submission.
+- **Report draft:** the agent compared the team's draft report with the results files and the papers, and made a copy with its corrections as tracked changes, to accept or reject one by one. Main corrections: the GEO accession and the GEARS acronym; the scaling experiment (a fraction of the training pairs, all singles kept, so the difficulty groups stay the same); "lower MSE" limited to the top-20 DE genes; the Pearson and Jaccard comparisons per group, with the numbers; the description of the example figure; the comparison with the GEARS paper, whose baselines did not include the perturbed mean; the Norman 2019 and Systema references added; the AI-agent paragraph (Claude Code, Copilot as reviewer). Text written by the agent in the report must be declared in the agent development record.
+- **Consistency pass of the repository:** 46 tests pass, every relative link resolves, and the numbers in the README, [02_methods_and_workflow.md](02_methods_and_workflow.md), notebook 05 §8 and the Report notes match the CSV files. Fixed:
+  - notebook 05 §8: the Pearson advantage for unseen singles is -0.07, not -0.08;
+  - wording left from the original scaling plan ("fraction of the training perturbations") in notebooks 03 and 04 and in `gears_run.py`: now "training pairs, all singles kept". Notebook 03 also said the group sizes change with the fraction; they do not;
+  - the x-axis label of `figures/baselines/scaling.png` (notebook 03 rerun; tables unchanged);
+  - the status table in 02 (team checks done) and "dated entries" in `docs/00_README.md`.
+- **Figures changed at the team's request** (legends and bins only, the numbers are the same):
+  - fig2 (report Figure 1): readable legend names ("no change (MSE only)", "perturbed mean", "matching mean" and "additive" marked "pair, 0 unseen only"), one legend above the panels;
+  - fig5 (report Figure 4): legend moved above the panels, so it hides no point;
+  - `figures/eda/top20_overlap_gears.png` (not in the report): one bar per k/20. The old bin edges fell exactly on the values k/20, so some bars were merged and others looked empty; the median (0.80) does not change.
+  - Notebooks 01 and 05 rerun: every other figure and CSV file is identical (only the EDA timings change). Report Figures 1 and 4 must be replaced with the new files.
+- **Not changed:** fig3 (per-seed dots) and fig6 (colours of the right panel) need their caption; in the EDA PCA/UMAP figure the legend covers a few points; a harmless FutureWarning in notebook 05.
+- **Report updated on Drive meanwhile:** the team then filled in "Group contributions" in the report; the agent re-applied the same corrections to that version (no other text had changed).
+- **File name and hyphens:** this file was renamed from `01_development.md` to `01_agent_development_log.md` (decided by the team: the agent development record cites it as the full log), with every reference updated; typographic dashes in 01 and 03 replaced by plain hyphens (asked by the team).
+- ☐ Team: accept or reject the tracked changes in the report and replace report Figures 1 and 4 (Human Feedback "about the report draft check").
 
 ---
 
@@ -420,7 +438,7 @@ We checked the results from the EDA made by the agent.
 - **Double labels:** we decided to treat `A+ctrl` and `ctrl+A` as the same perturbation, since it is the same experiment (Δ correlation 0.93) → both labels will always go into the same split, and their cells will be pooled when computing Δ and the DE genes.
 - **CRISPRa exceptions:** the target gene went up in 98.3 % of cases. We checked the 7 exceptions and decided to keep them and list them in the report, since after a closer analysis:
   - ZBTB25 accounts for 3 of the 7. It fails in every condition it appears in, with Δ ≈ 0: its activation most likely didn't work (probably a weak guide). It is still a valid test case (the right prediction is "almost no change").
-  - CKS1B is the only clear decrease (−0.19).
+  - CKS1B is the only clear decrease (-0.19).
   - CELF2, C3orf72 and PLK4 are essentially zero (\|Δ\| < 0.035), which is just noise.
 
 ### About Steps 1-2 (pooled labels, DE genes recomputed)
@@ -540,7 +558,7 @@ Correction :  The report wording and numbers should reflect these findings.
   The synthetic bootstrap test passed (1 passed, 2 deselected).\
   We checked that the pair_0_unseen strong-MSE estimate is 0.421082 in both CSV files.
 - **Finding 5 (Bootstrap wording, b2, b3):**\
-  The CIs show how results change when test perturbations are resampled; the models and splits stay fixed. For MSE strong, all group differences exclude zero; GEARS’s advantage over perturbed mean excludes zero for 0/1/2 unseen groups, but not for singles. For Pearson, the 0–1 and 2–single differences include zero; GEARS’s advantage is above zero for 0 unseen, unclear for 1, and below zero for 2 and singles. Additive is better for 0-unseen pairs on both metrics. The 22 intervals are unadjusted.
+  The CIs show how results change when test perturbations are resampled; the models and splits stay fixed. For MSE strong, all group differences exclude zero; GEARS’s advantage over perturbed mean excludes zero for 0/1/2 unseen groups, but not for singles. For Pearson, the 0-1 and 2-single differences include zero; GEARS’s advantage is above zero for 0 unseen, unclear for 1, and below zero for 2 and singles. Additive is better for 0-unseen pairs on both metrics. The 22 intervals are unadjusted.
 - **Finding 6 (difficulty groups):**\
   Confirmed: a gene is "seen" only if its single perturbation is in training. This matches the protocol and the manual R3 check. Decision: no code change.
 - **Finding 7 (reverse-order pairs):**\
@@ -570,7 +588,10 @@ Decision: The seven figures cover the main results and are consistent with the e
 
 **Reproducibility run**:
 
-We ran *make results* from a clean clone on a Linux laptop (16 CPU cores, 30 GB RAM, CPU only), using the project’s Python 3.11 environment. The cold run downloaded about 2.4 GB and finished in 5 min 24 s, within the README’s 5–10 min estimate. The agent’s cached test-clone run took 64 s. The first attempt failed because the Makefile did not use the supplied PYTHON= path and selected an environment without the project dependencies; this was a Makefile issue, later corrected. In the clean clone, git status showed only the expected notebook, timing and split code_commit changes; all other CSVs and figures were regenerated identically.
+We ran *make results* from a clean clone on a Linux laptop (16 CPU cores, 30 GB RAM, CPU only), using the project’s Python 3.11 environment. The cold run downloaded about 2.4 GB and finished in 5 min 24 s, within the README’s 5-10 min estimate. The agent’s cached test-clone run took 64 s. The first attempt failed because the Makefile did not use the supplied PYTHON= path and selected an environment without the project dependencies; this was a Makefile issue, later corrected. In the clean clone, git status showed only the expected notebook, timing and split code_commit changes; all other CSVs and figures were regenerated identically.
+
+### About the report draft check
+_TO BE FILLED BY THE TEAM_
 
 ---
 
@@ -610,7 +631,7 @@ Material for the report, in the order of the work. Each note says which report s
 |---|---|---|
 | Cells per perturbation | min 49, median ≈ 260-290; 1 perturbation below 50 cells | Δ is a mean over enough cells to be stable |
 | Overlap of our Wilcoxon top-20 with the GEARS t-test top-20 | median 80 %, min 35 % | The choice of DE test changes the metrics a little, so we fixed one test |
-| CRISPRa target gene goes up | 407 of 414 (condition, target) pairs = 98.3 %. Exceptions: ZBTB25 in all 3 of its conditions (Δ ≈ 0), CKS1B (Δ = −0.19), CELF2, C3orf72, PLK4 (\|Δ\| < 0.035) | The perturbations worked; ZBTB25 activation probably failed |
+| CRISPRa target gene goes up | 407 of 414 (condition, target) pairs = 98.3 %. Exceptions: ZBTB25 in all 3 of its conditions (Δ ≈ 0), CKS1B (Δ = -0.19), CELF2, C3orf72, PLK4 (\|Δ\| < 0.035) | The perturbations worked; ZBTB25 activation probably failed |
 | Systematic variation | median Pearson 0.59 between a perturbation's Δ and the mean Δ of the others | Many perturbations share a common response, so the perturbed-mean baseline will be strong |
 | Most genes barely move | median 95 % of genes with \|Δ\| < 0.1 | MSE over all genes is dominated by genes that do not respond, so we report per gene group |
 | PCA/UMAP | perturbed and control cells overlap heavily | Effects are subtle at the single-cell level |
@@ -675,13 +696,13 @@ Material for the report, in the order of the work. Each note says which report s
 - Gene selection: the 5,045 genes were selected by the GEARS authors on all cells, test cells included. Our own pipeline uses no test data, but the report must not claim fully held-out preprocessing.
 - DE genes with fewer than 20 significant genes: **5** perturbations on the pooled lists used for the metrics (PLK4, KIF18B+KIF2C, BCL2L11, BCL2L11+BAK1, NCL). The "12" in the Human Feedback on Steps 1-2 was counted before pooling `A+ctrl`/`ctrl+A`.
 - Group sizes vary by seed (0 unseen 9-15, 2 unseen 12-14): give the range, not "13".
-- Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31-0.56) for pairs of seen genes to 0.15 (0.10-0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, −0.002-0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included; the s.d. over seeds summarises the variation between seeds, including both the split and the trained models; (2) 22 intervals are reported without correction for multiple comparisons.
+- Uncertainty: 95 % bootstrap CIs over test perturbations (`advantage_bootstrap.csv`) support the shrinking advantage. Suggested sentence: *"The advantage of GEARS over the perturbed-mean baseline on the top-20 DE genes decreased from 0.42 (95 % CI 0.31-0.56) for pairs of seen genes to 0.15 (0.10-0.21) for pairs of two unseen genes, and was not distinguishable from zero for unseen single genes (0.02, -0.002-0.05); intervals reflect the sampling of test perturbations with the three trained models held fixed."* **Two limits to state with it:** (1) the CIs cover only which perturbations are in the test set: the 3 trained models are fixed, so training noise is not included; the s.d. over seeds summarises the variation between seeds, including both the split and the trained models; (2) 22 intervals are reported without correction for multiple comparisons.
 - Agent development record: example of an independent review by a different agent (Copilot) and how its findings were checked.
 
 ## Figures, reproduction and limitations after the restructuring (Methods, Results, Limitations)
 - **Figures for the report:** `figures/evaluation/fig1_design.png` (Methods) · `fig2_main_by_group.png`, `fig3_advantage_ci.png` (Results, the research question) · `fig4_gene_groups.png`, `fig5_examples.png` (Results) · `fig6_nonresponsive_offset.png` (Results or Discussion) · `fig7_scaling.png` (Results, extra experiment). EDA figures for the Data section or a supplement: `figures/eda/`.
 - **fig5 caption:** *"For each test group, the perturbation with the median GEARS Pearson correlation (split seed 1), so the examples are typical rather than selected."*
-- **Non-responsive offset (fig6):** the per-gene offset explains 72 / 56 / 66 % of GEARS's MSE on non-responsive genes (seeds 1 / 2 / 3), against 24 / 30 / 34 % for the perturbed mean. Formula: share = Σ_g n_g·r̄_g² / Σ r², with r = predicted − true Δ.
+- **Non-responsive offset (fig6):** the per-gene offset explains 72 / 56 / 66 % of GEARS's MSE on non-responsive genes (seeds 1 / 2 / 3), against 24 / 30 / 34 % for the perturbed mean. Formula: share = Σ_g n_g·r̄_g² / Σ r², with r = predicted - true Δ.
 - **Reproduction (Methods or the repository paragraph):** *"All tables and figures are regenerated with one command (`make results`, ~5-10 min on a CPU) from the committed test predictions of the nine GEARS runs; GEARS training itself (≈ 10 GPU-hours on a T4) is run from a separate notebook."*
 - **Limitations to add:**
   - no training curves (the per-epoch errors were not saved);
@@ -696,3 +717,4 @@ Material for the report, in the order of the work. Each note says which report s
   - the t-test in the GEARS code;
   - the HVG selection on all cells.
 - **Our control of the record:** we removed an entry we did not want, rewrote validation notes, and restructured these documents.
+- **Report draft:** the agent checked the team's draft against the results and proposed corrections as tracked changes, for the team to accept or reject one by one (Development, "report draft check").

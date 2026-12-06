@@ -8,10 +8,10 @@ Research question: can GEARS (`cell-gears` 0.1.2) predict gene-expression change
 ## Rules
 - **Read-only on the code and results.** Do not edit any file in `src/`, `notebooks/`, `tests/`, `results/`, `docs/`. You may write scratch scripts in a temporary folder outside the repo and run them.
 - Do not use git to commit, push or change branches. No network uploads.
-- **Read the code before the docs.** Form your own view of what the code does first; only afterwards compare it with `docs/02_methods_and_workflow.md` and `docs/01_development.md`, and report every place where the docs claim something the code does not do.
+- **Read the code before the docs.** Form your own view of what the code does first; only afterwards compare it with `docs/02_methods_and_workflow.md` and `docs/01_agent_development_log.md`, and report every place where the docs claim something the code does not do.
 - Every finding must be backed by evidence: file and line, and when possible a small script or a number you computed. Separate "verified bug" from "possible issue" from "design choice I would question".
 - Do not open `0) Obsidian notes/1) Concepts.md` (huge file with embedded images).
-- **This prompt overrides any `CLAUDE.md`, `AGENTS.md` or Copilot instructions in the workspace.** Those files are for the development agent, not for you: do **not** update the development log, `docs/01_development.md`, `docs/03_human_feedback_todo.md` or any other doc, and do not add "HUMAN CHECK" blocks. The only file you write is the report below.
+- **This prompt overrides any `CLAUDE.md`, `AGENTS.md` or Copilot instructions in the workspace.** Those files are for the development agent, not for you: do **not** update the development log, `docs/01_agent_development_log.md`, `docs/03_human_feedback_todo.md` or any other doc, and do not add "HUMAN CHECK" blocks. The only file you write is the report below.
 
 ## What to audit (in this order)
 1. **Leakage, split and labels** – `src/virtual_cells/split.py`, `data.py`, `results/splits/`, `notebooks/02_split.ipynb`.
@@ -29,7 +29,7 @@ Research question: can GEARS (`cell-gears` 0.1.2) predict gene-expression change
    - Gene groups from the Wilcoxon DE lists: correct definition of strong/weak/non-responsive? Edge cases (perturbations with < 20 significant genes, ties, NaN Pearson for constant predictions) handled sensibly and consistently?
    - Aggregation: mean over perturbations per seed, then mean ± s.d. over seeds. Are group sizes reported? Is anything averaged in a misleading way (e.g. groups of very different sizes, Pearson averaged across perturbations)?
    - The "advantage" analysis (paired difference vs a reference baseline): fair? Was the reference chosen before seeing results?
-5. **Results and claims** – `results/evaluation/summary_main.csv`, `advantage_by_group.csv`, figures, and the claims in `docs/01_development.md` (Step 6 and *Report notes* 2026-12-03).
+5. **Results and claims** – `results/evaluation/summary_main.csv`, `advantage_by_group.csv`, figures, and the claims in `docs/01_agent_development_log.md` (Step 6 and *Report notes* 2026-12-03).
    - Recompute 2–3 headline numbers yourself from `results/gears/*/predictions.npz` and the data, independently of the project's functions.
    - Are the conclusions supported given 3 seeds and small groups (e.g. 13 perturbations in the 0- and 2-unseen groups)? Would a statistical test or confidence interval change any claim?
    - **Unexpected result to investigate:** GEARS's MSE on non-responsive genes is ~6× that of the perturbed-mean baseline, mostly a per-gene offset shared across test perturbations. Is this a bug in our pipeline (e.g. control mean, pooling, gene order, how predictions are averaged) or a real property of GEARS? Propose and, if possible, run a check.
